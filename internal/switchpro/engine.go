@@ -1,0 +1,66 @@
+package switchpro
+
+import ("errors";"sync";"time")
+
+var ErrDisabled=errors.New("Switch Pro Controller mode is disabled")
+
+// Engine owns Switch 1 Pro input state and the USB initialization state.
+// USB I/O is left to a dedicated FunctionFS HID transport.
+type Engine struct {
+ mu sync.RWMutex
+ enabled,ready bool
+ state State
+ counter,packetCounter byte
+ lastUpdate time.Time
+ mac [6]byte
+}
+func NewEngine()*Engine { return &Engine{mac:[6]byte{0x02,0,0,0,0,1}} }
+func(e *Engine)SetEnabled(v bool){e.mu.Lock();defer e.mu.Unlock();e.enabled=v;e.ready=false;e.state=State{};e.lastUpdate=time.Now()}
+func(e *Engine)Enabled()bool{e.mu.RLock();defer e.mu.RUnlock();return e.enabled}
+func(e *Engine)Ready()bool{e.mu.RLock();defer e.mu.RUnlock();return e.enabled&&e.ready}
+func(e *Engine)Update(s State)error{e.mu.Lock();defer e.mu.Unlock();if !e.enabled{return ErrDisabled};e.state=s;e.lastUpdate=time.Now();return nil}
+
+// OnAttach returns the unsolicited 0x81 device-info report that starts initialization.
+func(e *Engine)OnAttach()([64]byte,bool){
+ e.mu.Lock();defer e.mu.Unlock();var out [64]byte
+ if !e.enabled{return out,false}
+ out[0]=InputInitReply;out[1]=1;out[3]=3
+ for i:=0;i<6;i++{out[4+i]=e.mac[5-i]}
+ return out,true
+}
+
+// HandleOutput handles host reports 0x80, 0x01 and 0x10. The returned packet
+// includes its report ID and 63-byte payload.
+func(e *Engine)HandleOutput(data []byte)([64]byte,bool){
+ e.mu.Lock();defer e.mu.Unlock();var out [64]byte
+ if !e.enabled||len(data)==0{return out,false}
+ switch data[0]{
+ case OutputInit:
+  if len(data)<2{return out,false};out[0]=InputInitReply;out[1]=data[1]
+  switch data[1]{
+  case 0x01:out[3]=3;for i:=0;i<6;i++{out[4+i]=e.mac[5-i]}
+  case 0x02:copy(out[1:],data[1:])
+  case 0x04:e.ready=true
+  }
+  return out,true
+ case OutputSubcommand:
+  if len(data)<=11{return out,false};e.packetCounter++;out[0]=InputSubcommandReply;out[1]=e.packetCounter;out[2]=0x80;out[3]=data[11]
+  switch data[11]{
+  case 0x02:copy(out[4:17],[]byte{0x03,0x48,0x03,0x02,0x01,0,0,0,0,0x03,0x02,0,0})
+  case 0x03:if len(data)>12&&data[12]==0x30{e.ready=true}
+  case 0x10: // SPI calibration/config response still needs a complete flash image.
+  case 0x04,0x30,0x40,0x48: // Acknowledged; real elapsed-time/IMU/rumble support remains pending.
+  }
+  return out,true
+ case OutputRumble:return out,false
+ default:return out,false
+ }
+}
+
+// NextInputReport streams the standard report only after the host enables USB HID.
+func(e *Engine)NextInputReport()([InputReportSize]byte,bool){
+ e.mu.Lock();defer e.mu.Unlock()
+ if !e.enabled||!e.ready{return [InputReportSize]byte{},false}
+ if time.Since(e.lastUpdate)>225*time.Millisecond{e.state=State{}}
+ e.counter++;return EncodeInputReport(e.state,e.counter),true
+}
