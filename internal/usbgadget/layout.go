@@ -64,7 +64,10 @@ func (u *UsbGadget) itemEnabled(key string, d Devices, external bool) bool {
 	case isCameraItem(key):
 		return d.Camera
 	}
-	if f := registeredExternalFunction(); f != nil && key == f.Key {
+	if f := externalFunctionForKey(key); f != nil {
+		if f.Enabled != nil {
+			return f.Enabled()
+		}
 		return external
 	}
 	return true
@@ -81,7 +84,7 @@ func (u *UsbGadget) layoutFunctions(d Devices, external bool, l endpointLayout) 
 			continue
 		}
 		in := u.itemEndpoints(key, item, d, l)
-		if f := registeredExternalFunction(); f != nil && key == f.Key {
+		if f := externalFunctionForKey(key); f != nil {
 			in = []endpointUse{endpointData}
 		}
 		if len(in) == 0 {
@@ -103,12 +106,11 @@ func (u *UsbGadget) layoutFunctions(d Devices, external bool, l endpointLayout) 
 }
 
 func (u *UsbGadget) assignEndpoints(functions []plannedFunction, serialOnUnreliable bool) (endpoints map[string][]int, externalSpare bool, ok bool) {
-	external := registeredExternalFunction()
 	endpoints = make(map[string][]int, len(functions))
 	next := 1
 	ok = true
 	for _, f := range functions {
-		if external != nil && f.key == external.Key && unreliableINEndpoint(next) {
+		if externalFunctionForKey(f.key) != nil && unreliableINEndpoint(next) {
 			externalSpare = true
 			next++
 		}
@@ -174,8 +176,12 @@ func permutations(keys []string) [][]string {
 }
 
 func (u *UsbGadget) externalEnabled() bool {
-	f := registeredExternalFunction()
-	return f != nil && (f.Enabled == nil || f.Enabled())
+	for _, f := range registeredExternalFunctions() {
+		if f != nil && (f.Enabled == nil || f.Enabled()) {
+			return true
+		}
+	}
+	return false
 }
 
 func (u *UsbGadget) CheckDeviceSet(d Devices, external bool) error {

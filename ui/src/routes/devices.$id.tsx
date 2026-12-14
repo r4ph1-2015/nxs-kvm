@@ -392,10 +392,16 @@ export default function KvmIdRoute() {
   const { handleKeyPress, pauseKeepAlive } = useKeyboard();
 
   // Mouse handler for E2E tests
-  const { reportAbsMouseEvent, reportWheelEvent, reportSwitch2ProState, setSwitch2ProEnabled } = useHidRpc();
+  const { reportAbsMouseEvent, reportWheelEvent, reportSwitch2ProState, setSwitch2ProEnabled, reportSwitch1ProState, setSwitch1ProEnabled } = useHidRpc();
 
   const [hasUpdated, setHasUpdated] = useState(false);
   const [showSwitch2Pro, setShowSwitch2Pro] = useState(false);
+  const setControllerEnabled = useCallback((target: "switch1" | "switch2", enabled: boolean) => {
+    return target === "switch1" ? setSwitch1ProEnabled(enabled) : setSwitch2ProEnabled(enabled);
+  }, [setSwitch1ProEnabled, setSwitch2ProEnabled]);
+  const reportControllerState = useCallback((target: "switch1" | "switch2", state: Parameters<typeof reportSwitch2ProState>[0]) => {
+    return target === "switch1" ? reportSwitch1ProState(state) : reportSwitch2ProState(state);
+  }, [reportSwitch1ProState, reportSwitch2ProState]);
   const { navigateTo } = useDeviceUiNavigation();
 
   function onJsonRpcRequest(resp: JsonRpcRequest) {
@@ -866,8 +872,8 @@ export default function KvmIdRoute() {
 
       {showSwitch2Pro && (
         <Switch2ProController
-          onEnable={setSwitch2ProEnabled}
-          onState={reportSwitch2ProState}
+          onEnable={setControllerEnabled}
+          onState={reportControllerState}
           onClose={() => setShowSwitch2Pro(false)}
         />
       )}

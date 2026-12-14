@@ -20,6 +20,7 @@ JetKVM is a high-performance, open-source KVM over IP (Keyboard, Video, Mouse) s
 - **Built-in Tailscale** - Join a tailnet from the settings page with no extra install, including custom [Headscale](https://headscale.net/)-compatible control servers.
 - **Bonjour / DNS-SD Discovery** - JetKVM devices advertise themselves as `_jetkvm._tcp` on the local network, with TXT records exposing the firmware version, device ID, and setup state.
 - **Open-source software** - Written in Golang on Linux. Easily customizable through SSH access to the JetKVM device.
+- **Nintendo controller emulation** - Optional original Switch Pro Controller and Switch 2 Pro Controller 2 USB HID modes. See [controller development notes](docs/switch-controller.md).
 
 ## Contributing
 

@@ -44,6 +44,11 @@ func EncodeProReport(state State, counter uint8) [InputReportSize]byte {
 	var report [InputReportSize]byte
 	report[0] = ReportIDPro
 	report[1] = counter
+	// The USB report carries the same power byte as the physical controller:
+	// level 9, charging and external power present.  The console uses this
+	// byte during startup and does not treat an omitted byte as a valid report.
+	report[2] = 0x27
+	report[12] = 0x30
 	b := state.Buttons
 	set := func(index uint, value bool) {
 		if value {
@@ -89,7 +94,7 @@ func DecodeState(report []byte) (State, error) {
 		bits[i] = report[3+i/8]&(1<<uint(i%8)) != 0
 	}
 	return State{
-		Buttons: Buttons{B: bits[0], A: bits[1], Y: bits[2], X: bits[3], R: bits[4], ZR: bits[5], Plus: bits[6], RightStick: bits[7], DDown: bits[8], DRight: bits[9], DLeft: bits[10], DUp: bits[11], L: bits[12], ZL: bits[13], Minus: bits[14], LeftStick: bits[15], Home: bits[16], Capture: bits[17], GR: bits[18], GL: bits[19], C: bits[20]},
+		Buttons:    Buttons{B: bits[0], A: bits[1], Y: bits[2], X: bits[3], R: bits[4], ZR: bits[5], Plus: bits[6], RightStick: bits[7], DDown: bits[8], DRight: bits[9], DLeft: bits[10], DUp: bits[11], L: bits[12], ZL: bits[13], Minus: bits[14], LeftStick: bits[15], Home: bits[16], Capture: bits[17], GR: bits[18], GL: bits[19], C: bits[20]},
 		LeftStick:  unpackStick(report[6:9]),
 		RightStick: unpackStick(report[9:12]),
 	}, nil

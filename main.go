@@ -71,6 +71,7 @@ func Main() {
 
 	// initialize usb gadget
 	initOSServices()
+	initSwitchController()
 	setProcTitle("initUsbGadget")
 	initUsbGadget()
 

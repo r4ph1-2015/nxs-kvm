@@ -12,6 +12,9 @@ export const HID_RPC_MESSAGE_TYPES = {
   CancelKeyboardMacroReport: 0x08,
   TypeText: 0x0a,
   Switch2ProState: 0x0b,
+  Switch2ProEnable: 0x0c,
+  Switch1ProState: 0x0d,
+  Switch1ProEnable: 0x0e,
   KeyboardLedState: 0x32,
   KeysDownState: 0x33,
   KeyboardMacroState: 0x34,
@@ -115,6 +118,30 @@ export class Switch2ProStateMessage extends RpcMessage {
 }
 
 const clampAxis = (value: number) => Math.max(-32768, Math.min(32767, Math.round(value)));
+
+
+export class Switch1ProEnableMessage extends RpcMessage {
+  constructor(readonly enabled: boolean) { super(HID_RPC_MESSAGE_TYPES.Switch1ProEnable); }
+  marshal(): Uint8Array { return new Uint8Array([this.messageType, this.enabled ? 1 : 0]); }
+}
+
+export class Switch1ProStateMessage extends RpcMessage {
+  constructor(readonly state: Switch2ProState) { super(HID_RPC_MESSAGE_TYPES.Switch1ProState); }
+  marshal(): Uint8Array {
+    const names = ["Y","X","B","A","RightSL","RightSR","R","ZR","Minus","Plus","RightStick","LeftStick","Home","Capture","DDown","DUp","DRight","DLeft","LeftSL","LeftSR","L","ZL"];
+    let mask = 0;
+    names.forEach((name, i) => { if (this.state.buttons[name]) mask |= 1 << i; });
+    const data = new Uint8Array(12);
+    data[0] = this.messageType;
+    data[1] = mask & 0xff; data[2] = (mask >>> 8) & 0xff; data[3] = (mask >>> 16) & 0xff;
+    const view = new DataView(data.buffer);
+    view.setInt16(4, clampAxis(this.state.leftStick.x), true);
+    view.setInt16(6, clampAxis(this.state.leftStick.y), true);
+    view.setInt16(8, clampAxis(this.state.rightStick.x), true);
+    view.setInt16(10, clampAxis(this.state.rightStick.y), true);
+    return data;
+  }
+}
 
 export class HandshakeMessage extends RpcMessage {
   version: number;

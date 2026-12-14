@@ -14,8 +14,8 @@ func TestEncodeProReportNeutral(t *testing.T) {
 
 func TestEncodeDecodeButtonsAndSticks(t *testing.T) {
 	want := State{
-		Buttons: Buttons{B: true, X: true, ZR: true, DUp: true, Minus: true, Home: true, GL: true, C: true},
-		LeftStick: Stick{X: 32767, Y: -32768},
+		Buttons:    Buttons{B: true, X: true, ZR: true, DUp: true, Minus: true, Home: true, GL: true, C: true},
+		LeftStick:  Stick{X: 32767, Y: -32768},
 		RightStick: Stick{X: -32768, Y: 32767},
 	}
 	r := EncodeProReport(want, 255)
