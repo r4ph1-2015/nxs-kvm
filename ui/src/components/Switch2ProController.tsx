@@ -175,7 +175,7 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
     }
   };
 
-  const layoutYKey = layout === "qwertz" ? "Z" : "Y";
+  const layoutYKey = layout === "qwertz" ? "Y (KeyZ)" : "Y (KeyY)";
 
   return (
     <section className="fixed right-4 bottom-20 z-[60] w-[min(94vw,600px)] rounded-xl border border-slate-300/30 bg-slate-950/95 p-4 text-white shadow-2xl backdrop-blur">
