@@ -1,0 +1,49 @@
+package switch2pro
+
+import (
+	"errors"
+	"sync"
+)
+
+var ErrDisabled = errors.New("Switch 2 Pro Controller mode is disabled")
+
+// Engine is the session-safe input-state owner used by the USB report worker.
+// Update coalesces browser updates: the USB worker always reads the latest
+// complete state instead of accumulating stale key events.
+type Engine struct {
+	mu sync.RWMutex
+	enabled bool
+	state State
+	counter uint8
+}
+
+func NewEngine() *Engine { return &Engine{} }
+
+func (e *Engine) SetEnabled(enabled bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.enabled = enabled
+	if !enabled { e.state = State{} }
+}
+
+func (e *Engine) Enabled() bool {
+	e.mu.RLock(); defer e.mu.RUnlock()
+	return e.enabled
+}
+
+func (e *Engine) Update(state State) error {
+	e.mu.Lock(); defer e.mu.Unlock()
+	if !e.enabled { return ErrDisabled }
+	e.state = state
+	return nil
+}
+
+// NextReport returns the next 0x09 report. A caller should invoke it at the
+// controller's report cadence only after the Switch 2 command handshake has
+// requested streaming. It does not itself write to USB.
+func (e *Engine) NextReport() ([InputReportSize]byte, bool) {
+	e.mu.Lock(); defer e.mu.Unlock()
+	if !e.enabled { return [InputReportSize]byte{}, false }
+	e.counter++
+	return EncodeProReport(e.state, e.counter), true
+}
