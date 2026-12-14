@@ -1,6 +1,6 @@
 # Switch 2 Pro Controller emulation
 
-Status: implementation groundwork; not yet advertised as a working controller mode.
+Status: in progress. The HID report encoder/descriptor, input-state engine, HID RPC state transport, and browser control panel are committed. The USB FunctionFS composite device and Switch 2 command responder are not implemented yet; the UI labels this as an experimental input preview.
 
 ## Scope
 
@@ -49,6 +49,14 @@ The default keyboard profile should be configurable. Suggested starting layout:
 - Additional configurable bindings for GL/GR/C.
 
 The web UI must show the live state and allow analog stick movement with pointer/touch controls. Opposing digital directions cancel to neutral. Analog values are clamped and centered on release.
+
+## Implemented groundwork
+
+- `internal/switch2pro` defines the Pro Controller VID/PID, report IDs, 97-byte HID report descriptor, 64-byte 0x09 input report encoder/decoder, button bitmap, and packed 12-bit sticks.
+- The engine coalesces complete state snapshots and neutralizes stale held inputs after 225 ms.
+- HID RPC message types `0x0B` (state) and `0x0C` (enable/disable) carry browser state to the backend.
+- The device page has a Pro Controller mode panel with a live button display, keyboard bindings, and pointer/touch button controls.
+- The panel explicitly warns that USB transport and the console handshake are still pending.
 
 ## Protocol and lifecycle requirements
 
