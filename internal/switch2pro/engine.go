@@ -3,6 +3,7 @@ package switch2pro
 import (
 	"errors"
 	"sync"
+	"time"
 )
 
 var ErrDisabled = errors.New("Switch 2 Pro Controller mode is disabled")
@@ -15,6 +16,7 @@ type Engine struct {
 	enabled bool
 	state State
 	counter uint8
+	lastUpdate time.Time
 }
 
 func NewEngine() *Engine { return &Engine{} }
@@ -23,6 +25,7 @@ func (e *Engine) SetEnabled(enabled bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.enabled = enabled
+	e.lastUpdate = time.Now()
 	if !enabled { e.state = State{} }
 }
 
@@ -35,6 +38,7 @@ func (e *Engine) Update(state State) error {
 	e.mu.Lock(); defer e.mu.Unlock()
 	if !e.enabled { return ErrDisabled }
 	e.state = state
+	e.lastUpdate = time.Now()
 	return nil
 }
 
@@ -44,6 +48,7 @@ func (e *Engine) Update(state State) error {
 func (e *Engine) NextReport() ([InputReportSize]byte, bool) {
 	e.mu.Lock(); defer e.mu.Unlock()
 	if !e.enabled { return [InputReportSize]byte{}, false }
+	if time.Since(e.lastUpdate) > 225*time.Millisecond { e.state = State{} }
 	e.counter++
 	return EncodeProReport(e.state, e.counter), true
 }
