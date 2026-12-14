@@ -44,14 +44,14 @@ func EncodeProReport(state State, counter uint8) [InputReportSize]byte {
 }
 
 func packStick(dst []byte, stick Stick) {
-	x := signedAxisTo12(stick.X)
-	y := 0x0fff - signedAxisTo12(stick.Y)
+	x := signedAxisTo12(int32(stick.X))
+	y := signedAxisTo12(-int32(stick.Y))
 	dst[0] = byte(x)
 	dst[1] = byte((x >> 8) | ((y & 0x0f) << 4))
 	dst[2] = byte(y >> 4)
 }
 
-func signedAxisTo12(v int16) uint16 {
+func signedAxisTo12(v int32) uint16 {
 	// Map the full signed range to [0,4095], keeping zero at the exact center.
 	if v < 0 { return uint16(2048 + int64(v)*2048/32768) }; return uint16(2048 + int64(v)*2047/32767)
 }
@@ -73,7 +73,9 @@ func DecodeState(report []byte) (State, error) {
 func unpackStick(src []byte) Stick {
 	x := uint16(src[0]) | uint16(src[1]&0x0f)<<8
 	y := uint16(src[1]>>4) | uint16(src[2])<<4
-	return Stick{X: uint16ToSigned(x), Y: uint16ToSigned(0x0fff-y)}
+	ySigned := -uint16ToSigned(y)
+	if ySigned > 32767 { ySigned = 32767 }
+	return Stick{X: int16(uint16ToSigned(x)), Y: int16(ySigned)}
 }
 
-func uint16ToSigned(v uint16) int16 { if v >= 2048 { return int16(int32(v-2048)*32767/2047) }; return int16(-int32(2048-v)*32768/2048) }
+func uint16ToSigned(v uint16) int32 { if v >= 2048 { return int32(v-2048)*32767/2047 }; return -int32(2048-v)*32768/2048 }
