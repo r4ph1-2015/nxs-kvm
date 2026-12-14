@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Switch2ProState } from "@/hooks/hidRpc";
 
@@ -36,7 +36,7 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
   const [state, setState] = useState<Switch2ProState>(emptyState);
   const latestState = useRef<Switch2ProState>(emptyState());
 
-  const publish = () => {
+  const publish = useCallback(() => {
     const keys = pressed.current;
     const next = emptyState();
     for (const [code, name] of Object.entries(keyButtons)) next.buttons[name] = keys.has(code) || keys.has(`button:${name}`);
@@ -46,7 +46,7 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
     setState(next);
     latestState.current = next;
     onState(next);
-  };
+  }, [onState]);
 
   useEffect(() => {
     onEnable(true);
@@ -81,7 +81,7 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
       onState(emptyState());
       onEnable(false);
     };
-  }, [onEnable, onState]);
+  }, [onEnable, onState, publish]);
 
   const setButton = (name: string, down: boolean) => {
     if (down) pressed.current.add(`button:${name}`);
