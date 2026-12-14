@@ -8,6 +8,8 @@ type Props = {
   onClose: () => void;
 };
 
+type KeyboardLayout = "qwerty" | "qwertz";
+
 const buttonNames = [
   "B", "A", "Y", "X", "L", "R", "ZL", "ZR", "Plus", "Minus",
   "LeftStick", "RightStick", "Home", "Capture", "GL", "GR", "C",
@@ -20,63 +22,136 @@ const emptyState = (): Switch2ProState => ({
   rightStick: { x: 0, y: 0 },
 });
 
-const keyButtons: Record<string, string> = {
+// Letter keys use physical KeyboardEvent.code positions. QWERTZ moves the
+// printed Y key to the physical KeyZ position; the profile accounts for it.
+const baseKeyButtons: Record<string, string> = {
   KeyJ: "B", KeyK: "A", KeyU: "Y", KeyI: "X",
-  KeyQ: "L", KeyE: "R", Digit1: "ZL", Digit3: "ZR",
+  KeyQ: "L", KeyE: "R", Digit3: "ZR",
   Enter: "Plus", Backspace: "Minus", Space: "LeftStick",
   ShiftLeft: "RightStick", Escape: "Home", Tab: "Capture",
   F1: "GL", F2: "GR", KeyC: "C",
   Numpad8: "DUp", Numpad2: "DDown", Numpad4: "DLeft", Numpad6: "DRight",
 };
 
-const axisKeys = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+const axisKeys = new Set([
+  "KeyW", "KeyA", "KeyS", "KeyD",
+]);
+
+const clampAxis = (value: number) => Math.max(-32768, Math.min(32767, Math.round(value)));
+const normalize = (x: number, y: number) => {
+  const magnitude = Math.hypot(x, y);
+  if (magnitude > 1) return { x: x / magnitude, y: y / magnitude };
+  return { x, y };
+};
 
 export default function Switch2ProController({ onEnable, onState, onClose }: Props) {
   const pressed = useRef(new Set<string>());
   const [state, setState] = useState<Switch2ProState>(emptyState);
   const latestState = useRef<Switch2ProState>(emptyState());
+  const [layout, setLayout] = useState<KeyboardLayout>("qwerty");
+  const [mouseCaptured, setMouseCaptured] = useState(false);
+  const mouseReset = useRef<number | undefined>(undefined);
 
   const publish = useCallback(() => {
     const keys = pressed.current;
     const next = emptyState();
-    for (const [code, name] of Object.entries(keyButtons)) next.buttons[name] = keys.has(code) || keys.has(`button:${name}`);
-    const axis = (positive: string, negative: string) => (keys.has(positive) ? 32767 : 0) - (keys.has(negative) ? 32768 : 0);
-    next.leftStick = { x: axis("KeyD", "KeyA"), y: axis("KeyW", "KeyS") };
-    next.rightStick = { x: axis("ArrowRight", "ArrowLeft"), y: axis("ArrowUp", "ArrowDown") };
+    const keyButtons = {
+      ...baseKeyButtons,
+      [layout === "qwertz" ? "KeyZ" : "KeyY"]: "ZL",
+    };
+    for (const [code, name] of Object.entries(keyButtons)) {
+      next.buttons[name] = keys.has(code) || keys.has(`button:${name}`);
+    }
+    const x = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
+    const y = (keys.has("KeyW") ? 1 : 0) - (keys.has("KeyS") ? 1 : 0);
+    const left = normalize(x, y);
+    next.leftStick = { x: clampAxis(left.x * 32767), y: clampAxis(left.y * 32767) };
+    const rx = (keys.has("ArrowRight") ? 1 : 0) - (keys.has("ArrowLeft") ? 1 : 0);
+    const ry = (keys.has("ArrowDown") ? 1 : 0) - (keys.has("ArrowUp") ? 1 : 0);
+    const right = normalize(rx, ry);
+    // Mouse deltas are represented as a short-lived right-stick deflection.
+    const mouse = mouseVector.current;
+    const combined = normalize(right.x + mouse.x, right.y + mouse.y);
+    next.rightStick = { x: clampAxis(combined.x * 32767), y: clampAxis(combined.y * 32767) };
     setState(next);
     latestState.current = next;
     onState(next);
-  }, [onState]);
+  }, [layout, onState]);
+
+  const mouseVector = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
     onEnable(true);
+    const handled = (code: string) => Boolean(baseKeyButtons[code] || axisKeys.has(code) ||
+      code === "ArrowUp" || code === "ArrowDown" || code === "ArrowLeft" || code === "ArrowRight" ||
+      code === "KeyY" || code === "KeyZ");
     const down = (event: KeyboardEvent) => {
-      if (event.code === "Escape" && pressed.current.has("Escape")) return;
-      if (keyButtons[event.code] || axisKeys.has(event.code)) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        pressed.current.add(event.code);
-        publish();
-      }
+      if (!handled(event.code)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      pressed.current.add(event.code);
+      publish();
     };
     const up = (event: KeyboardEvent) => {
-      if (keyButtons[event.code] || axisKeys.has(event.code)) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        pressed.current.delete(event.code);
-        publish();
-      }
+      if (!handled(event.code)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      pressed.current.delete(event.code);
+      publish();
     };
-    const blur = () => { pressed.current.clear(); publish(); };
+    const mouseMove = (event: MouseEvent) => {
+      if (document.pointerLockElement !== document.documentElement) return;
+      mouseVector.current = {
+        x: Math.max(-1, Math.min(1, event.movementX / 18)),
+        y: Math.max(-1, Math.min(1, event.movementY / 18)),
+      };
+      if (mouseReset.current !== undefined) window.clearTimeout(mouseReset.current);
+      mouseReset.current = window.setTimeout(() => {
+        mouseVector.current = { x: 0, y: 0 };
+        publish();
+      }, 110);
+      publish();
+    };
+    const mouseButton = (event: MouseEvent, downState: boolean) => {
+      if (document.pointerLockElement !== document.documentElement) return;
+      const name = event.button === 0 ? "A" : event.button === 2 ? "B" : event.button === 1 ? "C" : null;
+      if (!name) return;
+      event.preventDefault();
+      pressed.current[downState ? "add" : "delete"](`button:${name}`);
+      publish();
+    };
+    const mouseDown = (event: MouseEvent) => mouseButton(event, true);
+    const mouseUp = (event: MouseEvent) => mouseButton(event, false);
+    const blur = () => {
+      pressed.current.clear();
+      mouseVector.current = { x: 0, y: 0 };
+      if (mouseReset.current !== undefined) window.clearTimeout(mouseReset.current);
+      publish();
+    };
+    const pointerLockChange = () => setMouseCaptured(document.pointerLockElement === document.documentElement);
+
     window.addEventListener("keydown", down, true);
     window.addEventListener("keyup", up, true);
     window.addEventListener("blur", blur);
+    document.addEventListener("mousemove", mouseMove);
+    document.addEventListener("mousedown", mouseDown, true);
+    document.addEventListener("mouseup", mouseUp, true);
+    document.addEventListener("contextmenu", event => {
+      if (document.pointerLockElement === document.documentElement) event.preventDefault();
+    });
+    document.addEventListener("pointerlockchange", pointerLockChange);
     const keepAlive = window.setInterval(() => onState(latestState.current), 50);
     return () => {
       window.clearInterval(keepAlive);
+      if (mouseReset.current !== undefined) window.clearTimeout(mouseReset.current);
       window.removeEventListener("keydown", down, true);
       window.removeEventListener("keyup", up, true);
       window.removeEventListener("blur", blur);
+      document.removeEventListener("mousemove", mouseMove);
+      document.removeEventListener("mousedown", mouseDown, true);
+      document.removeEventListener("mouseup", mouseUp, true);
+      document.removeEventListener("pointerlockchange", pointerLockChange);
+      if (document.pointerLockElement === document.documentElement) document.exitPointerLock();
       pressed.current.clear();
       onState(emptyState());
       onEnable(false);
@@ -89,20 +164,47 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
     publish();
   };
 
+  const captureMouse = async () => {
+    try {
+      await document.documentElement.requestPointerLock();
+    } catch {
+      // Pointer lock can be denied by browser policy; keyboard/touch controls remain available.
+    }
+  };
+
+  const layoutYKey = layout === "qwertz" ? "Z" : "Y";
+
   return (
-    <section className="fixed right-4 bottom-20 z-[60] w-[min(94vw,560px)] rounded-xl border border-slate-300/30 bg-slate-950/95 p-4 text-white shadow-2xl backdrop-blur">
+    <section className="fixed right-4 bottom-20 z-[60] w-[min(94vw,600px)] rounded-xl border border-slate-300/30 bg-slate-950/95 p-4 text-white shadow-2xl backdrop-blur">
       <header className="mb-3 flex items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Switch 2 Pro Controller</h2>
-          <p className="text-xs text-slate-300">Keyboard and touch input mapping</p>
+          <p className="text-xs text-slate-300">Keyboard, mouse and touch input mapping</p>
         </div>
         <button type="button" onClick={onClose} className="rounded-md px-3 py-1 text-sm hover:bg-white/10">Close</button>
       </header>
       <div className="mb-3 rounded-md border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
         Experimental input preview. USB controller transport and console handshake are still being implemented.
       </div>
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+        <label htmlFor="switch2-keyboard-layout" className="text-slate-300">Keyboard layout</label>
+        <select id="switch2-keyboard-layout" value={layout} onChange={event => {
+          pressed.current.clear();
+          setLayout(event.target.value as KeyboardLayout);
+        }} className="rounded-md border border-white/15 bg-slate-800 px-2 py-1 text-white">
+          <option value="qwerty">QWERTY (US/UK)</option>
+          <option value="qwertz">QWERTZ (German)</option>
+        </select>
+        <span className="text-slate-400">ZL: {layoutYKey} · WASD: left stick</span>
+      </div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={captureMouse} className="rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium hover:bg-indigo-500">
+          {mouseCaptured ? "Mouse captured · click Esc to release" : "Capture mouse for right stick"}
+        </button>
+        <span className="text-[10px] text-slate-400">Move mouse to aim · left/right/middle click: A/B/C</span>
+      </div>
       <div className="grid grid-cols-3 gap-3">
-        <div className="col-span-1 rounded-lg bg-white/5 p-2">
+        <div className="rounded-lg bg-white/5 p-2">
           <p className="mb-2 text-center text-xs text-slate-300">Left stick · WASD</p>
           <div className="grid grid-cols-3 gap-1 text-center text-xs">
             <span />
@@ -114,8 +216,8 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
           </div>
           <p className="mt-2 text-center text-[10px] text-slate-400">{state.leftStick.x}, {state.leftStick.y}</p>
         </div>
-        <div className="col-span-1 rounded-lg bg-white/5 p-2">
-          <p className="mb-2 text-center text-xs text-slate-300">Right stick · Arrows</p>
+        <div className="rounded-lg bg-white/5 p-2">
+          <p className="mb-2 text-center text-xs text-slate-300">Right stick · Mouse / arrows</p>
           <div className="grid grid-cols-3 gap-1 text-center text-xs">
             <span />
             <kbd className="rounded bg-slate-700 p-2">↑</kbd>
@@ -126,7 +228,7 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
           </div>
           <p className="mt-2 text-center text-[10px] text-slate-400">{state.rightStick.x}, {state.rightStick.y}</p>
         </div>
-        <div className="col-span-1 rounded-lg bg-white/5 p-2">
+        <div className="rounded-lg bg-white/5 p-2">
           <p className="mb-2 text-center text-xs text-slate-300">Face buttons</p>
           <div className="grid grid-cols-2 gap-1">
             {(["Y", "X", "B", "A"] as const).map(name => (
@@ -140,7 +242,7 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
           <button key={name} type="button" onPointerDown={() => setButton(name, true)} onPointerUp={() => setButton(name, false)} onPointerLeave={() => setButton(name, false)} className={`rounded-md px-2 py-1 text-[10px] font-medium ${state.buttons[name] ? "bg-blue-500" : "bg-slate-700"}`}>{name}</button>
         ))}
       </div>
-      <p className="mt-3 text-[10px] text-slate-400">Buttons: J/K/U/I · L/R: Q/E · ZL/ZR: 1/3 · Plus/Minus: Enter/Backspace · Home/Capture: Esc/Tab · D-pad: numpad 8/2/4/6</p>
+      <p className="mt-3 text-[10px] text-slate-400">Buttons: J/K/U/I · L/R: Q/E · ZL: {layoutYKey} · ZR: 3 · Plus/Minus: Enter/Backspace · Home/Capture: Esc/Tab · GL/GR: F1/F2 · D-pad: numpad 8/2/4/6</p>
     </section>
   );
 }
