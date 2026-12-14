@@ -392,7 +392,7 @@ export default function KvmIdRoute() {
   const { handleKeyPress, pauseKeepAlive } = useKeyboard();
 
   // Mouse handler for E2E tests
-  const { reportAbsMouseEvent, reportWheelEvent, reportSwitch2ProState, setSwitch2ProEnabled } = useHidRpc();
+  const { reportAbsMouseEvent, reportWheelEvent, reportSwitch2ProState, setSwitch2ProEnabled, reportSwitch1ProState, setSwitch1ProEnabled } = useHidRpc();
 
   const [hasUpdated, setHasUpdated] = useState(false);
   const [showSwitch2Pro, setShowSwitch2Pro] = useState(false);
@@ -866,8 +866,8 @@ export default function KvmIdRoute() {
 
       {showSwitch2Pro && (
         <Switch2ProController
-          onEnable={setSwitch2ProEnabled}
-          onState={reportSwitch2ProState}
+          onEnable={(target, enabled) => target === "switch1" ? setSwitch1ProEnabled(enabled) : setSwitch2ProEnabled(enabled)}
+          onState={(target, state) => target === "switch1" ? reportSwitch1ProState(state) : reportSwitch2ProState(state)}
           onClose={() => setShowSwitch2Pro(false)}
         />
       )}
