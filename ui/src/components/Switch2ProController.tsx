@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Switch2ProState } from "@/hooks/hidRpc";
 
+type Target = "switch1" | "switch2";
 type Props = {
-  onEnable: (enabled: boolean) => void;
-  onState: (state: Switch2ProState) => void;
+  onEnable: (target: Target, enabled: boolean) => void;
+  onState: (target: Target, state: Switch2ProState) => void;
   onClose: () => void;
 };
 
@@ -49,6 +50,7 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
   const [state, setState] = useState<Switch2ProState>(emptyState);
   const latestState = useRef<Switch2ProState>(emptyState());
   const [layout, setLayout] = useState<KeyboardLayout>("qwerty");
+  const [target, setTarget] = useState<Target>("switch2");
   const [mouseCaptured, setMouseCaptured] = useState(false);
   const mouseReset = useRef<number | undefined>(undefined);
 
@@ -75,13 +77,13 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
     next.rightStick = { x: clampAxis(combined.x * 32767), y: clampAxis(combined.y * 32767) };
     setState(next);
     latestState.current = next;
-    onState(next);
-  }, [layout, onState]);
+    onState(target, next);
+  }, [layout, onState, target]);
 
   const mouseVector = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
-    onEnable(true);
+    onEnable(target, true);
     const handled = (code: string) => Boolean(baseKeyButtons[code] || axisKeys.has(code) ||
       code === "ArrowUp" || code === "ArrowDown" || code === "ArrowLeft" || code === "ArrowRight" ||
       code === (layout === "qwertz" ? "KeyZ" : "KeyY"));
@@ -166,10 +168,10 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
       document.removeEventListener("pointerlockchange", pointerLockChange);
       if (document.pointerLockElement === document.documentElement) document.exitPointerLock();
       pressed.current.clear();
-      onState(emptyState());
-      onEnable(false);
+      onState(target, emptyState());
+      onEnable(target, false);
     };
-  }, [onEnable, onState, publish]);
+  }, [onEnable, onState, publish, target]);
 
   const setButton = (name: string, down: boolean) => {
     if (down) pressed.current.add(`button:${name}`);
@@ -191,13 +193,23 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
     <section className="fixed right-4 bottom-20 z-[60] w-[min(94vw,600px)] rounded-xl border border-slate-300/30 bg-slate-950/95 p-4 text-white shadow-2xl backdrop-blur">
       <header className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold">Switch 2 Pro Controller</h2>
+          <h2 className="text-sm font-semibold">{target === "switch1" ? "Switch Pro Controller" : "Switch 2 Pro Controller 2"}</h2>
           <p className="text-xs text-slate-300">Keyboard, mouse and touch input mapping</p>
         </div>
         <button type="button" onClick={onClose} className="rounded-md px-3 py-1 text-sm hover:bg-white/10">Close</button>
       </header>
       <div className="mb-3 rounded-md border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
-        Experimental input preview. USB controller transport and console handshake are still being implemented.
+        Experimental input preview. USB controller transport and full console handshake are still being implemented.
+      </div>
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+        <label htmlFor="switch-pro-generation" className="text-slate-300">Console generation</label>
+        <select id="switch-pro-generation" value={target} onChange={event => {
+          pressed.current.clear();
+          setTarget(event.target.value as Target);
+        }} className="rounded-md border border-white/15 bg-slate-800 px-2 py-1 text-white">
+          <option value="switch2">Nintendo Switch 2 · Pro Controller 2</option>
+          <option value="switch1">Nintendo Switch · Pro Controller</option>
+        </select>
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
         <label htmlFor="switch2-keyboard-layout" className="text-slate-300">Keyboard layout</label>
@@ -251,11 +263,11 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {buttonNames.filter(name => !["A","B","X","Y"].includes(name)).map(name => (
+        {buttonNames.filter(name => !["A","B","X","Y"].includes(name) && (target === "switch2" || !["GL","GR","C"].includes(name))).map(name => (
           <button key={name} type="button" onPointerDown={() => setButton(name, true)} onPointerUp={() => setButton(name, false)} onPointerLeave={() => setButton(name, false)} className={`rounded-md px-2 py-1 text-[10px] font-medium ${state.buttons[name] ? "bg-blue-500" : "bg-slate-700"}`}>{name}</button>
         ))}
       </div>
-      <p className="mt-3 text-[10px] text-slate-400">Buttons: J/K/U/I · L/R: Q/E · ZL: {layoutYKey} · ZR: 3 · Plus/Minus: Enter/Backspace · Home/Capture: Esc/Tab · GL/GR: F1/F2 · D-pad: numpad 8/2/4/6</p>
+      <p className="mt-3 text-[10px] text-slate-400">Buttons: J/K/U/I · L/R: Q/E · ZL: {layoutYKey} · ZR: 3 · Plus/Minus: Enter/Backspace · Home/Capture: Esc/Tab · D-pad: numpad 8/2/4/6{target === "switch2" ? " · GL/GR: F1/F2" : ""}</p>
     </section>
   );
 }
