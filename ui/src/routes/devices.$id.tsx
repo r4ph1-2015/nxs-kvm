@@ -49,6 +49,7 @@ import type { VersionInfo as LocalVersion } from "@hooks/useVersion";
 import { useHiddenVideoStreamPause } from "@hooks/useHiddenVideoStreamPause";
 import WebRTCVideo from "@components/WebRTCVideo";
 import TypingField from "@components/TypingField";
+import Switch2ProController from "@components/Switch2ProController";
 import DashboardNavbar from "@components/Header";
 const ConnectionStatsSidebar = lazy(() => import("@components/sidebar/connectionStats"));
 const Terminal = lazy(() => import("@components/Terminal"));
@@ -391,9 +392,10 @@ export default function KvmIdRoute() {
   const { handleKeyPress, pauseKeepAlive } = useKeyboard();
 
   // Mouse handler for E2E tests
-  const { reportAbsMouseEvent, reportWheelEvent } = useHidRpc();
+  const { reportAbsMouseEvent, reportWheelEvent, reportSwitch2ProState, setSwitch2ProEnabled } = useHidRpc();
 
   const [hasUpdated, setHasUpdated] = useState(false);
+  const [showSwitch2Pro, setShowSwitch2Pro] = useState(false);
   const { navigateTo } = useDeviceUiNavigation();
 
   function onJsonRpcRequest(resp: JsonRpcRequest) {
@@ -861,6 +863,21 @@ export default function KvmIdRoute() {
           Troubleshooting
         </button>
       )}
+
+      {showSwitch2Pro && (
+        <Switch2ProController
+          onEnable={setSwitch2ProEnabled}
+          onState={reportSwitch2ProState}
+          onClose={() => setShowSwitch2Pro(false)}
+        />
+      )}
+      <button
+        type="button"
+        onClick={() => setShowSwitch2Pro(value => !value)}
+        className="fixed bottom-14 left-3 z-50 rounded-md border border-slate-800/30 bg-white px-3 py-2 text-xs font-semibold text-black shadow-sm dark:border-slate-300/20 dark:bg-slate-800 dark:text-white"
+      >
+        {showSwitch2Pro ? "Close controller" : "Pro Controller mode"}
+      </button>
 
       <div
         className="z-50"
