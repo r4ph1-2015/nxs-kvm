@@ -9,7 +9,7 @@ const (
 	VendorID             uint16 = 0x057e
 	ProductID            uint16 = 0x2009
 	InputReportID        byte   = 0x30
-	InputReportSize             = 49
+	InputReportSize             = 64
 	OutputSubcommand     byte   = 0x01
 	OutputRumble          byte   = 0x10
 	OutputInit            byte   = 0x80
