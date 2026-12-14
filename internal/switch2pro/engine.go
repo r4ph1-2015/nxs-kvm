@@ -19,8 +19,10 @@ type Engine struct {
 	lastUpdate time.Time
 }
 
+// NewEngine creates a disabled controller input engine.
 func NewEngine() *Engine { return &Engine{} }
 
+// SetEnabled changes controller mode and releases all inputs when disabled.
 func (e *Engine) SetEnabled(enabled bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -31,12 +33,14 @@ func (e *Engine) SetEnabled(enabled bool) {
 	}
 }
 
+// Enabled reports whether controller mode is active.
 func (e *Engine) Enabled() bool {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 	return e.enabled
 }
 
+// Update replaces the latest complete state. It rejects updates while disabled.
 func (e *Engine) Update(state State) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
