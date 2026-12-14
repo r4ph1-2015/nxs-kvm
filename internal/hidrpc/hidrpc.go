@@ -112,7 +112,10 @@ func NewKeydownStateMessage(state usbgadget.KeysDownState) *Message {
 
 // NewSwitch2ProEnableMessage toggles controller mode for the active HID session.
 func NewSwitch2ProEnableMessage(enabled bool) *Message {
-	v := byte(0); if enabled { v = 1 }
+	v := byte(0)
+	if enabled {
+		v = 1
+	}
 	return &Message{t: TypeSwitch2ProEnable, d: []byte{v}}
 }
 
@@ -120,9 +123,13 @@ func NewSwitch2ProEnableMessage(enabled bool) *Message {
 func NewSwitch2ProStateMessage(state switch2pro.State) *Message {
 	b := state.Buttons
 	var mask uint32
-	for i, v := range []bool{b.B,b.A,b.Y,b.X,b.R,b.ZR,b.Plus,b.RightStick,b.DDown,b.DRight,b.DLeft,b.DUp,b.L,b.ZL,b.Minus,b.LeftStick,b.Home,b.Capture,b.GR,b.GL,b.C} { if v { mask |= 1 << uint(i) } }
+	for i, pressed := range []bool{b.B, b.A, b.Y, b.X, b.R, b.ZR, b.Plus, b.RightStick, b.DDown, b.DRight, b.DLeft, b.DUp, b.L, b.ZL, b.Minus, b.LeftStick, b.Home, b.Capture, b.GR, b.GL, b.C} {
+		if pressed {
+			mask |= 1 << uint(i)
+		}
+	}
 	data := make([]byte, 11)
-	data[0], data[1], data[2] = byte(mask), byte(mask >> 8), byte(mask >> 16)
+	data[0], data[1], data[2] = byte(mask), byte(mask>>8), byte(mask>>16)
 	binary.LittleEndian.PutUint16(data[3:5], uint16(state.LeftStick.X))
 	binary.LittleEndian.PutUint16(data[5:7], uint16(state.LeftStick.Y))
 	binary.LittleEndian.PutUint16(data[7:9], uint16(state.RightStick.X))
