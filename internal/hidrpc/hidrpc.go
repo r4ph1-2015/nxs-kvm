@@ -1,12 +1,12 @@
 package hidrpc
 
 import (
-	"fmt"
 	"encoding/binary"
+	"fmt"
 
-	"github.com/jetkvm/kvm/internal/usbgadget"
 	"github.com/jetkvm/kvm/internal/switch2pro"
 	"github.com/jetkvm/kvm/internal/switchpro"
+	"github.com/jetkvm/kvm/internal/usbgadget"
 )
 
 // MessageType is the type of the HID RPC message
@@ -144,25 +144,33 @@ func NewSwitch2ProStateMessage(state switch2pro.State) *Message {
 
 // NewSwitch1ProEnableMessage toggles original Switch Pro Controller mode.
 func NewSwitch1ProEnableMessage(enabled bool) *Message {
-	v := byte(0)
-	if enabled { v = 1 }
-	return &Message{t: TypeSwitch1ProEnable, d: []byte{v}}
+	value := byte(0)
+	if enabled {
+		value = 1
+	}
+	return &Message{t: TypeSwitch1ProEnable, d: []byte{value}}
 }
 
 // NewSwitch1ProStateMessage creates a complete original Switch controller state.
 func NewSwitch1ProStateMessage(state switchpro.State) *Message {
 	b := state.Buttons
 	var mask uint32
-	for i, pressed := range []bool{b.Y,b.X,b.B,b.A,b.RightSL,b.RightSR,b.R,b.ZR,b.Minus,b.Plus,b.RightStick,b.LeftStick,b.Home,b.Capture,b.DDown,b.DUp,b.DRight,b.DLeft,b.LeftSL,b.LeftSR,b.L,b.ZL} {
-		if pressed { mask |= 1 << uint(i) }
+	for i, pressed := range []bool{
+		b.Y, b.X, b.B, b.A, b.RightSL, b.RightSR, b.R, b.ZR,
+		b.Minus, b.Plus, b.RightStick, b.LeftStick, b.Home, b.Capture,
+		b.DDown, b.DUp, b.DRight, b.DLeft, b.LeftSL, b.LeftSR, b.L, b.ZL,
+	} {
+		if pressed {
+			mask |= 1 << uint(i)
+		}
 	}
 	data := make([]byte, 11)
-	data[0],data[1],data[2] = byte(mask),byte(mask>>8),byte(mask>>16)
-	binary.LittleEndian.PutUint16(data[3:5],uint16(state.LeftStick.X))
-	binary.LittleEndian.PutUint16(data[5:7],uint16(state.LeftStick.Y))
-	binary.LittleEndian.PutUint16(data[7:9],uint16(state.RightStick.X))
-	binary.LittleEndian.PutUint16(data[9:11],uint16(state.RightStick.Y))
-	return &Message{t:TypeSwitch1ProState,d:data}
+	data[0], data[1], data[2] = byte(mask), byte(mask>>8), byte(mask>>16)
+	binary.LittleEndian.PutUint16(data[3:5], uint16(state.LeftStick.X))
+	binary.LittleEndian.PutUint16(data[5:7], uint16(state.LeftStick.Y))
+	binary.LittleEndian.PutUint16(data[7:9], uint16(state.RightStick.X))
+	binary.LittleEndian.PutUint16(data[9:11], uint16(state.RightStick.Y))
+	return &Message{t: TypeSwitch1ProState, d: data}
 }
 
 // NewKeyboardMacroStateMessage creates a new keyboard macro state message.
