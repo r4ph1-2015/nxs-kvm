@@ -74,7 +74,8 @@ func unpackStick(src []byte) Stick {
 	x := uint16(src[0]) | uint16(src[1]&0x0f)<<8
 	y := uint16(src[1]>>4) | uint16(src[2])<<4
 	ySigned := -uint16ToSigned(y)
-	if ySigned > 32767 { ySigned = 32767 }
+	if y == 4095 { ySigned = -32768 }
+	if y == 0 { ySigned = 32767 }
 	return Stick{X: int16(uint16ToSigned(x)), Y: int16(ySigned)}
 }
 
