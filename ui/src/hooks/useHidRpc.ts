@@ -20,6 +20,8 @@ import {
   Switch2ProState,
   Switch2ProStateMessage,
   Switch2ProEnableMessage,
+  Switch1ProStateMessage,
+  Switch1ProEnableMessage,
   unmarshalHidRpcMessage,
 } from "./hidRpc";
 
@@ -286,6 +288,17 @@ export function useHidRpc(onHidRpcMessage?: (payload: RpcMessage) => void) {
 
   const reportSwitch2ProState = useCallback(
     (state: Switch2ProState) => sendMessage(new Switch2ProStateMessage(state), { useUnreliableChannel: true, requireOrdered: false }),
+    [sendMessage],
+  );
+
+
+  const setSwitch1ProEnabled = useCallback(
+    (enabled: boolean) => sendMessage(new Switch1ProEnableMessage(enabled)),
+    [sendMessage],
+  );
+
+  const reportSwitch1ProState = useCallback(
+    (state: Switch2ProState) => sendMessage(new Switch1ProStateMessage(state), { useUnreliableChannel: true, requireOrdered: false }),
     [sendMessage],
   );
 
