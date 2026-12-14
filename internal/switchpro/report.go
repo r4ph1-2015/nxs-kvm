@@ -42,7 +42,7 @@ func packStick(dst []byte,s Stick) {
 // IMU bytes are zero until a sensor source is implemented.
 func EncodeInputReport(s State,counter byte) [InputReportSize]byte {
  var r [InputReportSize]byte
- r[0]=InputReportID; r[1]=counter; r[2]=0x81
+ r[0]=InputReportID; r[1]=counter; r[2]=0x91
  b:=s.Buttons
  for i,v:=range []bool{b.Y,b.X,b.B,b.A,b.RightSL,b.RightSR,b.R,b.ZR} { if v { r[3]|=1<<uint(i) } }
  for i,v:=range []bool{b.Minus,b.Plus,b.RightStick,b.LeftStick,b.Home,b.Capture} { if v { r[4]|=1<<uint(i) } }
@@ -59,7 +59,7 @@ func DecodeInputReport(r []byte) (State,error) {
  unpack:=func(src []byte) Stick {
   x:=uint16(src[0])|uint16(src[1]&15)<<8
   y:=uint16(src[1]>>4)|uint16(src[2])<<4
-  signed:=func(v uint16) int16 { if v>=2048 { return int16(int32(v-2048)*32767/2047) }; return int16(-int32(2048-v)*32768/2048) }
+  signed:=func(v uint16) int16 { if v>=2047 { return int16(int32(v-2047)*32767/2048) }; return int16(-int32(2047-v)*32768/2047) }
   return Stick{X:signed(x),Y:signed(y)}
  }
  a,c,d:=r[3],r[4],r[5]
