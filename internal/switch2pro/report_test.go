@@ -5,7 +5,7 @@ import "testing"
 func TestEncodeProReportNeutral(t *testing.T) {
 	r := EncodeProReport(State{}, 7)
 	if r[0] != ReportIDPro || r[1] != 7 { t.Fatalf("header = %x %d", r[0], r[1]) }
-	for _, i := range []int{6,7,8,9,10,11} { if r[i] != 0x08 && i != 7 { t.Fatalf("unexpected neutral stick byte %d: %02x", i, r[i]) } }
+	// Each 12-bit axis is centered at 0x800.
 	if r[6] != 0 || r[7] != 0x08 || r[8] != 0x80 || r[9] != 0 || r[10] != 0x08 || r[11] != 0x80 {
 		t.Fatalf("neutral sticks not centered: % x", r[6:12])
 	}
