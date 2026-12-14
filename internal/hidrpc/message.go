@@ -75,22 +75,44 @@ func (m *Message) String() string {
 
 // Switch2ProEnabled decodes the controller mode toggle.
 func (m *Message) Switch2ProEnabled() (bool, error) {
-	if m.t != TypeSwitch2ProEnable { return false, fmt.Errorf("invalid message type: %d", m.t) }
-	if len(m.d) != 1 || m.d[0] > 1 { return false, fmt.Errorf("invalid Switch 2 Pro enable payload") }
+	if m.t != TypeSwitch2ProEnable {
+		return false, fmt.Errorf("invalid message type: %d", m.t)
+	}
+	if len(m.d) != 1 || m.d[0] > 1 {
+		return false, fmt.Errorf("invalid Switch 2 Pro enable payload")
+	}
 	return m.d[0] == 1, nil
 }
 
-// Switch2ProState decodes a complete controller state. Its payload is 3 button bytes
-// followed by four little-endian signed 16-bit stick axes.
+// Switch2ProState decodes a complete controller state. Its payload is 3 button
+// bytes followed by four little-endian signed 16-bit stick axes.
 func (m *Message) Switch2ProState() (switch2pro.State, error) {
-	if m.t != TypeSwitch2ProState { return switch2pro.State{}, fmt.Errorf("invalid message type: %d", m.t) }
-	if len(m.d) != 11 { return switch2pro.State{}, fmt.Errorf("invalid Switch 2 Pro state length: %d", len(m.d)) }
+	if m.t != TypeSwitch2ProState {
+		return switch2pro.State{}, fmt.Errorf("invalid message type: %d", m.t)
+	}
+	if len(m.d) != 11 {
+		return switch2pro.State{}, fmt.Errorf("invalid Switch 2 Pro state length: %d", len(m.d))
+	}
 	mask := uint32(m.d[0]) | uint32(m.d[1])<<8 | uint32(m.d[2])<<16
-	b := make([]bool, 21); for i := range b { b[i] = mask&(1<<uint(i)) != 0 }
+	b := make([]bool, 21)
+	for i := range b {
+		b[i] = mask&(1<<uint(i)) != 0
+	}
 	return switch2pro.State{
-		Buttons: switch2pro.Buttons{B:b[0],A:b[1],Y:b[2],X:b[3],R:b[4],ZR:b[5],Plus:b[6],RightStick:b[7],DDown:b[8],DRight:b[9],DLeft:b[10],DUp:b[11],L:b[12],ZL:b[13],Minus:b[14],LeftStick:b[15],Home:b[16],Capture:b[17],GR:b[18],GL:b[19],C:b[20]},
-		LeftStick: switch2pro.Stick{X:int16(binary.LittleEndian.Uint16(m.d[3:5])),Y:int16(binary.LittleEndian.Uint16(m.d[5:7]))},
-		RightStick: switch2pro.Stick{X:int16(binary.LittleEndian.Uint16(m.d[7:9])),Y:int16(binary.LittleEndian.Uint16(m.d[9:11]))},
+		Buttons: switch2pro.Buttons{
+			B: b[0], A: b[1], Y: b[2], X: b[3], R: b[4], ZR: b[5],
+			Plus: b[6], RightStick: b[7], DDown: b[8], DRight: b[9],
+			DLeft: b[10], DUp: b[11], L: b[12], ZL: b[13], Minus: b[14],
+			LeftStick: b[15], Home: b[16], Capture: b[17], GR: b[18], GL: b[19], C: b[20],
+		},
+		LeftStick: switch2pro.Stick{
+			X: int16(binary.LittleEndian.Uint16(m.d[3:5])),
+			Y: int16(binary.LittleEndian.Uint16(m.d[5:7])),
+		},
+		RightStick: switch2pro.Stick{
+			X: int16(binary.LittleEndian.Uint16(m.d[7:9])),
+			Y: int16(binary.LittleEndian.Uint16(m.d[9:11])),
+		},
 	}, nil
 }
 
