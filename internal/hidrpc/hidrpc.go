@@ -22,6 +22,7 @@ const (
 	TypeCancelKeyboardMacroReport MessageType = 0x08
 	TypeTypeText                  MessageType = 0x0A
 	TypeSwitch2ProState            MessageType = 0x0B
+	TypeSwitch2ProEnable            MessageType = 0x0C
 	TypeKeyboardLedState          MessageType = 0x32
 	TypeKeydownState              MessageType = 0x33
 	TypeKeyboardMacroState        MessageType = 0x34
@@ -38,7 +39,7 @@ func GetQueueIndex(messageType MessageType) int {
 		return 0
 	case TypeKeyboardReport, TypeKeypressReport, TypeKeyboardMacroReport, TypeTypeText, TypeKeyboardLedState, TypeKeydownState, TypeKeyboardMacroState:
 		return 1
-	case TypePointerReport, TypeMouseReport, TypeWheelReport, TypeSwitch2ProState:
+	case TypePointerReport, TypeMouseReport, TypeWheelReport, TypeSwitch2ProState, TypeSwitch2ProEnable:
 		return 2
 	// we don't want to block the queue for this message
 	case TypeCancelKeyboardMacroReport:
@@ -107,6 +108,12 @@ func NewKeydownStateMessage(state usbgadget.KeysDownState) *Message {
 		t: TypeKeydownState,
 		d: data,
 	}
+}
+
+// NewSwitch2ProEnableMessage toggles controller mode for the active HID session.
+func NewSwitch2ProEnableMessage(enabled bool) *Message {
+	v := byte(0); if enabled { v = 1 }
+	return &Message{t: TypeSwitch2ProEnable, d: []byte{v}}
 }
 
 // NewSwitch2ProStateMessage creates a complete controller-state message.
