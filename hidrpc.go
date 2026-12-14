@@ -76,13 +76,17 @@ func handleHidRPCInput(message hidrpc.Message, session *Session) error {
 		return handleHidRPCKeypressKeepAlive(session)
 	case hidrpc.TypeSwitch2ProEnable:
 		enabled, err := message.Switch2ProEnabled()
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		switch2ProEngine.SetEnabled(enabled)
 		recordHumanInput()
 		return nil
 	case hidrpc.TypeSwitch2ProState:
 		state, err := message.Switch2ProState()
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		recordHumanInput()
 		return switch2ProEngine.Update(state)
 	case hidrpc.TypePointerReport:
