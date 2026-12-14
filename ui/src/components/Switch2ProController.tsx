@@ -34,6 +34,7 @@ const axisKeys = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown"
 export default function Switch2ProController({ onEnable, onState, onClose }: Props) {
   const pressed = useRef(new Set<string>());
   const [state, setState] = useState<Switch2ProState>(emptyState);
+  const latestState = useRef<Switch2ProState>(emptyState());
 
   const publish = () => {
     const keys = pressed.current;
@@ -43,6 +44,7 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
     next.leftStick = { x: axis("KeyD", "KeyA"), y: axis("KeyW", "KeyS") };
     next.rightStick = { x: axis("ArrowRight", "ArrowLeft"), y: axis("ArrowUp", "ArrowDown") };
     setState(next);
+    latestState.current = next;
     onState(next);
   };
 
@@ -69,7 +71,9 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
     window.addEventListener("keydown", down, true);
     window.addEventListener("keyup", up, true);
     window.addEventListener("blur", blur);
+    const keepAlive = window.setInterval(() => onState(latestState.current), 50);
     return () => {
+      window.clearInterval(keepAlive);
       window.removeEventListener("keydown", down, true);
       window.removeEventListener("keyup", up, true);
       window.removeEventListener("blur", blur);
