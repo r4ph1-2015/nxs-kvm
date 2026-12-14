@@ -477,8 +477,6 @@ export class WheelReportMessage extends RpcMessage {
 
 export const messageRegistry = {
   [HID_RPC_MESSAGE_TYPES.Handshake]: HandshakeMessage,
-  [HID_RPC_MESSAGE_TYPES.Switch2ProEnable]: Switch2ProEnableMessage,
-  [HID_RPC_MESSAGE_TYPES.Switch2ProState]: Switch2ProStateMessage,
   [HID_RPC_MESSAGE_TYPES.KeysDownState]: KeysDownStateMessage,
   [HID_RPC_MESSAGE_TYPES.KeyboardLedState]: KeyboardLedStateMessage,
   [HID_RPC_MESSAGE_TYPES.KeyboardReport]: KeyboardReportMessage,
