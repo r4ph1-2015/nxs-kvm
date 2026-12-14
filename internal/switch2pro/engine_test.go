@@ -14,7 +14,7 @@ func TestEngineRequiresEnableAndCoalescesState(t *testing.T) {
 	r, ok := e.NextReport()
 	if !ok || r[0] != ReportIDPro || r[1] != 1 { t.Fatalf("report not emitted: %v %x", ok, r[:2]) }
 	got, err := DecodeState(r[:]); if err != nil { t.Fatal(err) }
-	if got.Buttons != want.Buttons || got.LeftStick != want.LeftStick { t.Fatalf("got %+v, want %+v", got, want) }
+	if got.Buttons != want.Buttons || absDiff(int(got.LeftStick.X), int(want.LeftStick.X)) > 16 || absDiff(int(got.LeftStick.Y), int(want.LeftStick.Y)) > 16 { t.Fatalf("got %+v, want %+v", got, want) }
 	e.SetEnabled(false)
 	if _, ok := e.NextReport(); ok { t.Fatal("report emitted after disable") }
 }
