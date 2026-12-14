@@ -29,6 +29,8 @@ func (m *Message) String() string {
 		return "Handshake"
 	case TypeSwitch2ProState:
 		return fmt.Sprintf("Switch2ProState{Bytes: %d}", len(m.d))
+	case TypeSwitch2ProEnable:
+		return fmt.Sprintf("Switch2ProEnable{Enabled: %v}", len(m.d) == 1 && m.d[0] == 1)
 	case TypeKeypressReport:
 		if len(m.d) < 2 {
 			return fmt.Sprintf("KeypressReport{Malformed: %v}", m.d)
@@ -69,6 +71,13 @@ func (m *Message) String() string {
 	default:
 		return fmt.Sprintf("Unknown{Type: %d, Data: %v}", m.t, m.d)
 	}
+}
+
+// Switch2ProEnabled decodes the controller mode toggle.
+func (m *Message) Switch2ProEnabled() (bool, error) {
+	if m.t != TypeSwitch2ProEnable { return false, fmt.Errorf("invalid message type: %d", m.t) }
+	if len(m.d) != 1 || m.d[0] > 1 { return false, fmt.Errorf("invalid Switch 2 Pro enable payload") }
+	return m.d[0] == 1, nil
 }
 
 // Switch2ProState decodes a complete controller state. Its payload is 3 button bytes
