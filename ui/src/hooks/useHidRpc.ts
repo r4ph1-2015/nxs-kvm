@@ -374,6 +374,8 @@ export function useHidRpc(onHidRpcMessage?: (payload: RpcMessage) => void) {
     reportWheelEvent,
     reportSwitch2ProState,
     setSwitch2ProEnabled,
+    reportSwitch1ProState,
+    setSwitch1ProEnabled,
     reportKeyboardMacroEvent,
     reportTypeText,
     cancelOngoingKeyboardMacro,
