@@ -8,8 +8,7 @@ The controller panel now offers two targets: the original Nintendo Switch Pro Co
 
 - Switch 2 Pro Controller 2 USB identity: VID `057e`, PID `2069`.
 - Original Switch Pro Controller USB identity: VID `057e`, PID `2009`.
-- No Joy-Con or Joy-Con 2 support, pairing, split-controller, or mouse mode.
-- No Joy-Con 2 identities, pairing, split-controller, or mouse mode.
+- No Joy-Con or Joy-Con 2 support, pairing, or split-controller mode.
 - Preserve the existing JetKVM keyboard, mouse, storage, audio, and OS Services functions.
 - Provide a browser controller mode with selectable QWERTY/QWERTZ keyboard profiles, live button highlights, analog stick controls, mouse aiming, and an explicit enable/disable switch.
 - Release every held input on mode exit, browser blur, data-channel close, and session replacement.
@@ -42,13 +41,13 @@ The default keyboard profile should be configurable. Suggested starting layout:
 
 - WASD: left stick.
 - Mouse movement with pointer lock: right stick (short-lived deflection); arrow keys remain an alternative.
-- J/K/L/I: B/A/Y/X.
+- J/K/U/I: B/A/Y/X.
 - Q/E: L/R.
-- U/O: ZL/ZR.
+- Y-position key (KeyY on QWERTY, KeyZ on QWERTZ): ZL; 3: ZR.
 - Enter/Backspace: Plus/Minus.
 - Space: L-stick click; Left Shift: R-stick click.
 - Escape: Home; Tab: Capture.
-- Additional configurable bindings for GL/GR/C.
+- F1/F2/C: GL/GR/C on Switch 2 only.
 
 The web UI must show the live state and allow analog stick movement with pointer/touch controls. Opposing digital directions cancel to neutral. Analog values are clamped and centered on release.
 
