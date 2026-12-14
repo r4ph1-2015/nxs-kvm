@@ -54,7 +54,7 @@ The web UI must show the live state and allow analog stick movement with pointer
 ## Implemented groundwork
 
 - `internal/switch2pro` defines the Switch 2 Pro Controller 2 VID/PID, report IDs, descriptor, 64-byte input report encoder/decoder, button bitmap, and packed 12-bit sticks.
-- `internal/switchpro` adds the original Switch Pro Controller USB identity, 49-byte 0x30 report encoder/decoder, 12-bit stick packing, initial 0x81 identity packet, a partial 0x80/0x01 handshake responder, and stale-input neutralization.
+- `internal/switchpro` adds the original Switch Pro Controller USB identity, 64-byte 0x30 report encoder/decoder, 12-bit stick packing, initial 0x81 identity packet, a partial 0x80/0x01 handshake responder, and stale-input neutralization.
 - HID RPC message types `0x0D` (Switch 1 state) and `0x0E` (Switch 1 enable/disable) carry the same browser control state to the original-controller engine.
 - The controller panel lets the user choose Switch 1 Pro Controller or Switch 2 Pro Controller 2 while retaining the same keyboard layout and mouse controls.
 - The engine coalesces complete state snapshots and neutralizes stale held inputs after 225 ms.
