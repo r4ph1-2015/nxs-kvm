@@ -122,24 +122,48 @@ func (m *Message) Switch2ProState() (switch2pro.State, error) {
 }
 
 
-func (m *Message) Switch1ProEnabled() (bool,error) {
-	if m.t!=TypeSwitch1ProEnable { return false,fmt.Errorf("invalid message type: %d",m.t) }
-	if len(m.d)!=1 || m.d[0]>1 { return false,fmt.Errorf("invalid Switch 1 Pro enable payload") }
-	return m.d[0]==1,nil
+func (m *Message) Switch1ProEnabled() (bool, error) {
+	if m.t != TypeSwitch1ProEnable {
+		return false, fmt.Errorf("invalid message type: %d", m.t)
+	}
+	if len(m.d) != 1 || m.d[0] > 1 {
+		return false, fmt.Errorf("invalid Switch 1 Pro enable payload")
+	}
+	return m.d[0] == 1, nil
 }
 
-func (m *Message) Switch1ProState() (switchpro.State,error) {
-	if m.t!=TypeSwitch1ProState { return switchpro.State{},fmt.Errorf("invalid message type: %d",m.t) }
-	if len(m.d)!=11 { return switchpro.State{},fmt.Errorf("invalid Switch 1 Pro state length: %d",len(m.d)) }
-	mask:=uint32(m.d[0])|uint32(m.d[1])<<8|uint32(m.d[2])<<16
-	b:=make([]bool,22)
-	for i:=range b { b[i]=mask&(1<<uint(i))!=0 }
-	return switchpro.State{Buttons:switchpro.Buttons{
-		Y:b[0],X:b[1],B:b[2],A:b[3],RightSL:b[4],RightSR:b[5],R:b[6],ZR:b[7],
-		Minus:b[8],Plus:b[9],RightStick:b[10],LeftStick:b[11],Home:b[12],Capture:b[13],
-		DDown:b[14],DUp:b[15],DRight:b[16],DLeft:b[17],LeftSL:b[18],LeftSR:b[19],L:b[20],ZL:b[21],
-	},LeftStick:switchpro.Stick{X:int16(binary.LittleEndian.Uint16(m.d[3:5])),Y:int16(binary.LittleEndian.Uint16(m.d[5:7]))},
-	RightStick:switchpro.Stick{X:int16(binary.LittleEndian.Uint16(m.d[7:9])),Y:int16(binary.LittleEndian.Uint16(m.d[9:11]))}},nil
+func (m *Message) Switch1ProState() (switchpro.State, error) {
+	if m.t != TypeSwitch1ProState {
+		return switchpro.State{}, fmt.Errorf("invalid message type: %d", m.t)
+	}
+	if len(m.d) != 11 {
+		return switchpro.State{}, fmt.Errorf("invalid Switch 1 Pro state length: %d", len(m.d))
+	}
+
+	mask := uint32(m.d[0]) | uint32(m.d[1])<<8 | uint32(m.d[2])<<16
+	buttons := make([]bool, 22)
+	for i := range buttons {
+		buttons[i] = mask&(1<<uint(i)) != 0
+	}
+
+	return switchpro.State{
+		Buttons: switchpro.Buttons{
+			Y: buttons[0], X: buttons[1], B: buttons[2], A: buttons[3],
+			RightSL: buttons[4], RightSR: buttons[5], R: buttons[6], ZR: buttons[7],
+			Minus: buttons[8], Plus: buttons[9], RightStick: buttons[10], LeftStick: buttons[11],
+			Home: buttons[12], Capture: buttons[13], DDown: buttons[14], DUp: buttons[15],
+			DRight: buttons[16], DLeft: buttons[17], LeftSL: buttons[18], LeftSR: buttons[19],
+			L: buttons[20], ZL: buttons[21],
+		},
+		LeftStick: switchpro.Stick{
+			X: int16(binary.LittleEndian.Uint16(m.d[3:5])),
+			Y: int16(binary.LittleEndian.Uint16(m.d[5:7])),
+		},
+		RightStick: switchpro.Stick{
+			X: int16(binary.LittleEndian.Uint16(m.d[7:9])),
+			Y: int16(binary.LittleEndian.Uint16(m.d[9:11])),
+		},
+	}, nil
 }
 
 // KeypressReport ..
