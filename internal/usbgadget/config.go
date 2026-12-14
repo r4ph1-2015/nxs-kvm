@@ -73,6 +73,12 @@ func (item gadgetConfigItem) isFunction() bool {
 }
 
 func (u *UsbGadget) isGadgetConfigItemEnabled(itemKey string) bool {
+	if externalFunctionForKey(itemKey) != nil {
+		if u.externalReadyByKey != nil {
+			return u.externalReadyByKey[itemKey]
+		}
+		return u.externalReady
+	}
 	return u.itemEnabled(itemKey, u.effectiveDevices, u.externalReady)
 }
 
@@ -94,16 +100,38 @@ func (u *UsbGadget) HasFunction() bool {
 func (u *UsbGadget) loadGadgetConfig() {
 	if u.customConfig.isEmpty {
 		u.log.Trace().Msg("using default gadget config")
-		return
+		u.configMap["base"].attrs["idVendor"] = defaultGadgetConfig["base"].attrs["idVendor"]
+		u.configMap["base"].attrs["idProduct"] = defaultGadgetConfig["base"].attrs["idProduct"]
+		u.configMap["base"].attrs["bcdDevice"] = defaultGadgetConfig["base"].attrs["bcdDevice"]
+		u.configMap["base_info"].attrs["manufacturer"] = defaultGadgetConfig["base_info"].attrs["manufacturer"]
+		u.configMap["base_info"].attrs["product"] = defaultGadgetConfig["base_info"].attrs["product"]
+	} else {
+		u.configMap["base"].attrs["idVendor"] = u.customConfig.VendorId
+		u.configMap["base"].attrs["idProduct"] = u.customConfig.ProductId
+
+		u.configMap["base_info"].attrs["serialnumber"] = u.customConfig.SerialNumber
+		u.configMap["base_info"].attrs["manufacturer"] = u.customConfig.Manufacturer
+		u.configMap["base_info"].attrs["product"] = u.customConfig.Product
+		u.configMap["base_info"].configAttrs["configuration"] = u.customConfig.Configuration
 	}
+	if identity := u.controllerIdentity; identity != nil {
+		u.configMap["base"].attrs["idVendor"] = identity.VendorID
+		u.configMap["base"].attrs["idProduct"] = identity.ProductID
+		u.configMap["base"].attrs["bcdDevice"] = identity.DeviceVersion
+		u.configMap["base_info"].attrs["manufacturer"] = identity.Manufacturer
+		u.configMap["base_info"].attrs["product"] = identity.Product
+	}
+}
 
-	u.configMap["base"].attrs["idVendor"] = u.customConfig.VendorId
-	u.configMap["base"].attrs["idProduct"] = u.customConfig.ProductId
-
-	u.configMap["base_info"].attrs["serialnumber"] = u.customConfig.SerialNumber
-	u.configMap["base_info"].attrs["manufacturer"] = u.customConfig.Manufacturer
-	u.configMap["base_info"].attrs["product"] = u.customConfig.Product
-	u.configMap["base_info"].configAttrs["configuration"] = u.customConfig.Configuration
+func (u *UsbGadget) SetControllerIdentity(identity *ControllerIdentity) {
+	u.configLock.Lock()
+	defer u.configLock.Unlock()
+	if identity == nil {
+		u.controllerIdentity = nil
+	} else {
+		copy := *identity
+		u.controllerIdentity = &copy
+	}
 }
 
 func (u *UsbGadget) SetGadgetConfig(config *Config) {

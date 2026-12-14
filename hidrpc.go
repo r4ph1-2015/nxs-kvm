@@ -81,7 +81,7 @@ func handleHidRPCInput(message hidrpc.Message, session *Session) error {
 		if err != nil {
 			return err
 		}
-		switch2ProEngine.SetEnabled(enabled)
+		setSwitchControllerEnabled(switchController2, enabled)
 		recordHumanInput()
 		return nil
 	case hidrpc.TypeSwitch2ProState:
@@ -97,7 +97,7 @@ func handleHidRPCInput(message hidrpc.Message, session *Session) error {
 		if err != nil {
 			return err
 		}
-		switch1ProEngine.SetEnabled(enabled)
+		setSwitchControllerEnabled(switchController1, enabled)
 		recordHumanInput()
 		return nil
 	case hidrpc.TypeSwitch1ProState:

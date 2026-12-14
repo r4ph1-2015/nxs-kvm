@@ -11,19 +11,19 @@ const (
 	InputReportID        byte   = 0x30
 	InputReportSize             = 64
 	OutputSubcommand     byte   = 0x01
-	OutputRumble          byte   = 0x10
-	OutputInit            byte   = 0x80
+	OutputRumble         byte   = 0x10
+	OutputInit           byte   = 0x80
 	InputSubcommandReply byte   = 0x21
 	InputInitReply       byte   = 0x81
 )
 
 type Buttons struct {
-	Y, X, B, A                   bool
-	RightSL, RightSR, R, ZR      bool
+	Y, X, B, A                         bool
+	RightSL, RightSR, R, ZR            bool
 	Minus, Plus, RightStick, LeftStick bool
-	Home, Capture                bool
-	DDown, DUp, DRight, DLeft    bool
-	LeftSL, LeftSR, L, ZL        bool
+	Home, Capture                      bool
+	DDown, DUp, DRight, DLeft          bool
+	LeftSL, LeftSR, L, ZL              bool
 }
 
 type Stick struct {

@@ -41,6 +41,14 @@ type Config struct {
 	isEmpty    bool
 }
 
+// ControllerIdentity temporarily changes the composite gadget's USB identity
+// while a Nintendo controller function is active. The normal JetKVM identity
+// is restored when the controller is disabled.
+type ControllerIdentity struct {
+	VendorID, ProductID, DeviceVersion string
+	Manufacturer, Product string
+}
+
 var defaultUsbGadgetDevices = Devices{
 	AbsoluteMouse: true,
 	RelativeMouse: true,
@@ -61,8 +69,9 @@ type UsbGadget struct {
 	kvmGadgetPath string
 	configC1Path  string
 
-	configMap    map[string]gadgetConfigItem
-	customConfig Config
+	configMap          map[string]gadgetConfigItem
+	customConfig       Config
+	controllerIdentity *ControllerIdentity
 
 	configLock sync.Mutex
 
@@ -119,9 +128,13 @@ type UsbGadget struct {
 	// open, with the descriptors for externalSpareIN. externalMustRelease:
 	// its Release failed, so the driver is stopped but still open, and the
 	// next configuration releases it first.
-	externalPrepared    bool
-	externalSpareIN     bool
-	externalMustRelease bool
+	externalPrepared         bool
+	externalSpareIN          bool
+	externalMustRelease      bool
+	externalReadyByKey       map[string]bool
+	externalPreparedByKey    map[string]bool
+	externalSpareINByKey     map[string]bool
+	externalMustReleaseByKey map[string]bool
 
 	onKeyboardStateChange *func(state KeyboardState)
 	onKeysDownChange      *func(state KeysDownState)
@@ -161,29 +174,35 @@ func newUsbGadget(name string, configMap map[string]gadgetConfigItem, enabledDev
 	keyboardCtx, keyboardCancel := context.WithCancel(context.Background())
 
 	configMap = deepCopyConfigMap(configMap)
-	if f := registeredExternalFunction(); f != nil {
-		configMap[f.Key] = f.configItem()
+	for _, f := range registeredExternalFunctions() {
+		if f != nil {
+			configMap[f.Key] = f.configItem()
+		}
 	}
 
 	g := &UsbGadget{
-		name:                 name,
-		kvmGadgetPath:        path.Join(gadgetPath, name),
-		configC1Path:         path.Join(gadgetPath, name, "configs/c.1"),
-		configMap:            configMap,
-		customConfig:         *config,
-		configLock:           sync.Mutex{},
-		keyboardLock:         sync.Mutex{},
-		absMouseLock:         sync.Mutex{},
-		relMouseLock:         sync.Mutex{},
-		txLock:               sync.Mutex{},
-		keyboardStateCtx:     keyboardCtx,
-		keyboardStateCancel:  keyboardCancel,
-		keyboardState:        0,
-		keysDownState:        KeysDownState{Modifier: 0, Keys: []byte{0, 0, 0, 0, 0, 0}}, // must be initialized to hidKeyBufferSize (6) zero bytes
-		kbdAutoReleaseTimers: make(map[byte]*time.Timer),
-		enabledDevices:       *enabledDevices,
-		lastUserInput:        time.Now(),
-		log:                  logger,
+		name:                     name,
+		kvmGadgetPath:            path.Join(gadgetPath, name),
+		configC1Path:             path.Join(gadgetPath, name, "configs/c.1"),
+		configMap:                configMap,
+		customConfig:             *config,
+		configLock:               sync.Mutex{},
+		keyboardLock:             sync.Mutex{},
+		absMouseLock:             sync.Mutex{},
+		relMouseLock:             sync.Mutex{},
+		txLock:                   sync.Mutex{},
+		keyboardStateCtx:         keyboardCtx,
+		keyboardStateCancel:      keyboardCancel,
+		keyboardState:            0,
+		externalReadyByKey:       make(map[string]bool),
+		externalPreparedByKey:    make(map[string]bool),
+		externalSpareINByKey:     make(map[string]bool),
+		externalMustReleaseByKey: make(map[string]bool),
+		keysDownState:            KeysDownState{Modifier: 0, Keys: []byte{0, 0, 0, 0, 0, 0}}, // must be initialized to hidKeyBufferSize (6) zero bytes
+		kbdAutoReleaseTimers:     make(map[byte]*time.Timer),
+		enabledDevices:           *enabledDevices,
+		lastUserInput:            time.Now(),
+		log:                      logger,
 
 		strictMode: config.strictMode,
 

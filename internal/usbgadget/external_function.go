@@ -46,6 +46,7 @@ type ExternalFunction struct {
 var (
 	externalFunctionLock sync.Mutex
 	externalFunction     *ExternalFunction
+	externalFunctions    []*ExternalFunction
 )
 
 // RegisterExternalFunction registers the external function before
@@ -53,13 +54,33 @@ var (
 func RegisterExternalFunction(f ExternalFunction) {
 	externalFunctionLock.Lock()
 	defer externalFunctionLock.Unlock()
-	externalFunction = &f
+	copy := f
+	externalFunctions = append(externalFunctions, &copy)
+	externalFunction = &copy
 }
 
 func registeredExternalFunction() *ExternalFunction {
 	externalFunctionLock.Lock()
 	defer externalFunctionLock.Unlock()
 	return externalFunction
+}
+
+func registeredExternalFunctions() []*ExternalFunction {
+	externalFunctionLock.Lock()
+	defer externalFunctionLock.Unlock()
+	if len(externalFunctions) == 0 && externalFunction != nil {
+		return []*ExternalFunction{externalFunction}
+	}
+	return append([]*ExternalFunction(nil), externalFunctions...)
+}
+
+func externalFunctionForKey(key string) *ExternalFunction {
+	for _, f := range registeredExternalFunctions() {
+		if f != nil && f.Key == key {
+			return f
+		}
+	}
+	return nil
 }
 
 func (f *ExternalFunction) configItem() gadgetConfigItem {
@@ -90,6 +111,25 @@ func (u *UsbGadget) externalNeedsSpareIN() bool {
 	return spare
 }
 
+func (u *UsbGadget) externalNeedsSpareINFor(key string) bool {
+	functions := u.layoutFunctions(u.effectiveDevices, true, u.layout)
+	next := 1
+	for _, planned := range functions {
+		f := externalFunctionForKey(planned.key)
+		needsSpare := f != nil && unreliableINEndpoint(next)
+		if f != nil && planned.key == key {
+			return needsSpare
+		}
+		if needsSpare {
+			next++
+		}
+		for range planned.in {
+			next++
+		}
+	}
+	return false
+}
+
 // releaseExternalFunction detaches the gadget from the UDC and has the
 // driver close the instance. With the gadget detached the kernel has
 // unbound the function: I/O that waited on its endpoints has ended, and the
@@ -117,26 +157,47 @@ func (u *UsbGadget) releaseExternalFunction(f *ExternalFunction) error {
 // whether the function can be linked. The caller holds configLock and has
 // excluded HID access (withHIDRebind).
 func (u *UsbGadget) prepareExternalFunction() bool {
-	f := registeredExternalFunction()
-	if f == nil {
-		return false
+	anyReady := false
+	for _, f := range registeredExternalFunctions() {
+		if f == nil || u.configMap[f.Key].device == "" {
+			continue
+		}
+		ready := u.prepareOneExternalFunction(f)
+		if u.externalReadyByKey != nil {
+			u.externalReadyByKey[f.Key] = ready
+		}
+		if ready {
+			anyReady = true
+		}
 	}
-	if _, ok := u.configMap[f.Key]; !ok {
-		return false
-	}
+	// Keep the legacy fields meaningful for existing tests and callers.
+	u.externalReady, u.externalPrepared = anyReady, anyReady
+	return anyReady
+}
+
+func (u *UsbGadget) prepareOneExternalFunction(f *ExternalFunction) bool {
 	if f.Enabled != nil && !f.Enabled() {
 		u.dropExternalFunction(f)
 		return false
 	}
-	spareIN := u.externalNeedsSpareIN()
-	if u.externalPrepared && (u.externalMustRelease || u.externalSpareIN != spareIN) {
+	spareIN := u.externalNeedsSpareINFor(f.Key)
+	prepared := u.externalPreparedByKey != nil && u.externalPreparedByKey[f.Key]
+	mustRelease := u.externalMustReleaseByKey != nil && u.externalMustReleaseByKey[f.Key]
+	oldSpare := u.externalSpareINByKey != nil && u.externalSpareINByKey[f.Key]
+	if prepared && (mustRelease || oldSpare != spareIN) {
 		if err := u.releaseExternalFunction(f); err != nil {
-			u.externalMustRelease = true
+			if u.externalMustReleaseByKey != nil {
+				u.externalMustReleaseByKey[f.Key] = true
+			}
 			u.log.Warn().Err(err).Str("function", f.Key).Msg("cannot release the external function; leaving it out of the gadget")
 			return false
 		}
-		u.externalPrepared = false
-		u.externalMustRelease = false
+		if u.externalPreparedByKey != nil {
+			u.externalPreparedByKey[f.Key] = false
+		}
+		if u.externalMustReleaseByKey != nil {
+			u.externalMustReleaseByKey[f.Key] = false
+		}
 		u.log.Info().Str("function", f.Key).Bool("spare_in", spareIN).Msg("external function released for new descriptors")
 	}
 	// At boot configfs is not mounted yet; the transaction would mount it,
@@ -156,8 +217,12 @@ func (u *UsbGadget) prepareExternalFunction() bool {
 		u.log.Warn().Err(err).Str("function", f.Key).Msg("external function not ready; leaving it out of the gadget")
 		return false
 	}
-	u.externalPrepared = true
-	u.externalSpareIN = spareIN
+	if u.externalPreparedByKey != nil {
+		u.externalPreparedByKey[f.Key] = true
+	}
+	if u.externalSpareINByKey != nil {
+		u.externalSpareINByKey[f.Key] = spareIN
+	}
 	if f.MSOSDescriptors {
 		if err := u.enableMSOSDescriptors(); err != nil {
 			u.log.Warn().Err(err).Msg("cannot turn on the Microsoft OS descriptors")
@@ -169,13 +234,24 @@ func (u *UsbGadget) prepareExternalFunction() bool {
 // dropExternalFunction has the driver close the instance of a function that
 // is switched off, and turns the Microsoft OS descriptors off again.
 func (u *UsbGadget) dropExternalFunction(f *ExternalFunction) {
-	if u.externalPrepared {
+	prepared := u.externalPrepared
+	if u.externalPreparedByKey != nil {
+		prepared = u.externalPreparedByKey[f.Key]
+	}
+	if prepared {
 		if err := u.releaseExternalFunction(f); err != nil {
-			u.externalMustRelease = true
+			if u.externalMustReleaseByKey != nil {
+				u.externalMustReleaseByKey[f.Key] = true
+			}
 			u.log.Warn().Err(err).Str("function", f.Key).Msg("cannot release the external function")
 		} else {
 			u.externalPrepared = false
-			u.externalMustRelease = false
+			if u.externalPreparedByKey != nil {
+				u.externalPreparedByKey[f.Key] = false
+			}
+			if u.externalMustReleaseByKey != nil {
+				u.externalMustReleaseByKey[f.Key] = false
+			}
 			u.log.Info().Str("function", f.Key).Msg("external function released: it is switched off")
 		}
 	}
@@ -199,8 +275,19 @@ const externalDeviceRevision = "0x0101"
 // setExternalDeviceRevision gives the gadget the bcdDevice for its state:
 // with the external function linked, or without it.
 func (u *UsbGadget) setExternalDeviceRevision() {
-	f := registeredExternalFunction()
-	if f == nil || !f.MSOSDescriptors {
+	if u.externalReadyByKey != nil && u.externalReadyByKey["switch_controller"] {
+		// Nintendo's bcdDevice is part of the controller identity; the
+		// Windows/WinUSB revision used by OS Services must not overwrite it.
+		return
+	}
+	msos := false
+	for _, f := range registeredExternalFunctions() {
+		if f != nil && f.MSOSDescriptors {
+			msos = true
+			break
+		}
+	}
+	if !msos {
 		return
 	}
 	revision := defaultGadgetConfig["base"].attrs["bcdDevice"]
