@@ -12,10 +12,10 @@ var ErrDisabled = errors.New("Switch 2 Pro Controller mode is disabled")
 // Update coalesces browser updates: the USB worker always reads the latest
 // complete state instead of accumulating stale key events.
 type Engine struct {
-	mu sync.RWMutex
-	enabled bool
-	state State
-	counter uint8
+	mu         sync.RWMutex
+	enabled    bool
+	state      State
+	counter    uint8
 	lastUpdate time.Time
 }
 
@@ -26,17 +26,23 @@ func (e *Engine) SetEnabled(enabled bool) {
 	defer e.mu.Unlock()
 	e.enabled = enabled
 	e.lastUpdate = time.Now()
-	if !enabled { e.state = State{} }
+	if !enabled {
+		e.state = State{}
+	}
 }
 
 func (e *Engine) Enabled() bool {
-	e.mu.RLock(); defer e.mu.RUnlock()
+	e.mu.RLock()
+	defer e.mu.RUnlock()
 	return e.enabled
 }
 
 func (e *Engine) Update(state State) error {
-	e.mu.Lock(); defer e.mu.Unlock()
-	if !e.enabled { return ErrDisabled }
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if !e.enabled {
+		return ErrDisabled
+	}
 	e.state = state
 	e.lastUpdate = time.Now()
 	return nil
@@ -46,9 +52,14 @@ func (e *Engine) Update(state State) error {
 // controller's report cadence only after the Switch 2 command handshake has
 // requested streaming. It does not itself write to USB.
 func (e *Engine) NextReport() ([InputReportSize]byte, bool) {
-	e.mu.Lock(); defer e.mu.Unlock()
-	if !e.enabled { return [InputReportSize]byte{}, false }
-	if time.Since(e.lastUpdate) > 225*time.Millisecond { e.state = State{} }
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if !e.enabled {
+		return [InputReportSize]byte{}, false
+	}
+	if time.Since(e.lastUpdate) > 225*time.Millisecond {
+		e.state = State{}
+	}
 	e.counter++
 	return EncodeProReport(e.state, e.counter), true
 }
