@@ -9,7 +9,7 @@ The first controller target is the Nintendo Switch 2 Pro Controller only:
 - USB identity: VID `057e`, PID `2069`.
 - No Joy-Con 2 identities, pairing, split-controller, or mouse mode.
 - Preserve the existing JetKVM keyboard, mouse, storage, audio, and OS Services functions.
-- Provide a browser controller mode with keyboard mapping, live button highlights, analog stick controls, and an explicit enable/disable switch.
+- Provide a browser controller mode with selectable QWERTY/QWERTZ keyboard profiles, live button highlights, analog stick controls, mouse aiming, and an explicit enable/disable switch.
 - Release every held input on mode exit, browser blur, data-channel close, and session replacement.
 
 ## Why this needs a composite USB implementation
@@ -39,7 +39,7 @@ The browser sends a complete controller state, not independent keypress pulses. 
 The default keyboard profile should be configurable. Suggested starting layout:
 
 - WASD: left stick.
-- Arrow keys: right stick.
+- Mouse movement with pointer lock: right stick (short-lived deflection); arrow keys remain an alternative.
 - J/K/L/I: B/A/Y/X.
 - Q/E: L/R.
 - U/O: ZL/ZR.
@@ -55,7 +55,7 @@ The web UI must show the live state and allow analog stick movement with pointer
 - `internal/switch2pro` defines the Pro Controller VID/PID, report IDs, 97-byte HID report descriptor, 64-byte 0x09 input report encoder/decoder, button bitmap, and packed 12-bit sticks.
 - The engine coalesces complete state snapshots and neutralizes stale held inputs after 225 ms.
 - HID RPC message types `0x0B` (state) and `0x0C` (enable/disable) carry browser state to the backend.
-- The device page has a Pro Controller mode panel with a live button display, keyboard bindings, and pointer/touch button controls.
+- The device page has a Pro Controller mode panel with QWERTY/QWERTZ profile selection, live button display, WASD left-stick movement, arrow-key or pointer-locked mouse right-stick movement, mouse-button A/B/C mappings, and pointer/touch button controls.
 - The panel explicitly warns that USB transport and the console handshake are still pending.
 
 ## Protocol and lifecycle requirements
