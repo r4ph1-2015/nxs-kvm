@@ -117,11 +117,15 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
       const name = event.button === 0 ? "A" : event.button === 2 ? "B" : event.button === 1 ? "C" : null;
       if (!name) return;
       event.preventDefault();
-      pressed.current[downState ? "add" : "delete"](`button:${name}`);
+      if (downState) pressed.current.add(`button:${name}`);
+      else pressed.current.delete(`button:${name}`);
       publish();
     };
     const mouseDown = (event: MouseEvent) => mouseButton(event, true);
     const mouseUp = (event: MouseEvent) => mouseButton(event, false);
+    const contextMenu = (event: MouseEvent) => {
+      if (document.pointerLockElement === document.documentElement) event.preventDefault();
+    };
     const blur = () => {
       pressed.current.clear();
       mouseVector.current = { x: 0, y: 0 };
@@ -136,9 +140,7 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
     document.addEventListener("mousemove", mouseMove);
     document.addEventListener("mousedown", mouseDown, true);
     document.addEventListener("mouseup", mouseUp, true);
-    document.addEventListener("contextmenu", event => {
-      if (document.pointerLockElement === document.documentElement) event.preventDefault();
-    });
+    document.addEventListener("contextmenu", contextMenu);
     document.addEventListener("pointerlockchange", pointerLockChange);
     const keepAlive = window.setInterval(() => onState(latestState.current), 50);
     return () => {
@@ -150,6 +152,7 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
       document.removeEventListener("mousemove", mouseMove);
       document.removeEventListener("mousedown", mouseDown, true);
       document.removeEventListener("mouseup", mouseUp, true);
+      document.removeEventListener("contextmenu", contextMenu);
       document.removeEventListener("pointerlockchange", pointerLockChange);
       if (document.pointerLockElement === document.documentElement) document.exitPointerLock();
       pressed.current.clear();
