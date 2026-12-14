@@ -5,7 +5,7 @@ import "testing"
 func TestEncodeDecodeInputReport(t *testing.T){
  in:=State{Buttons:Buttons{A:true,Home:true,DUp:true,ZL:true},LeftStick:Stick{X:32767,Y:-32768},RightStick:Stick{X:-16384,Y:16384}}
  r:=EncodeInputReport(in,7)
- if len(r)!=49||r[0]!=0x30||r[1]!=7{t.Fatalf("bad report header: %v",r[:2])}
+ if len(r)!=64||r[0]!=0x30||r[1]!=7{t.Fatalf("bad report header: %v",r[:2])}
  got,err:=DecodeInputReport(r);if err!=nil{t.Fatal(err)}
  if got.Buttons!=in.Buttons{t.Fatalf("buttons mismatch: %#v",got.Buttons)}
  if got.LeftStick.X<32000||got.LeftStick.Y>-32000{t.Fatalf("left stick mismatch: %#v",got.LeftStick)}
