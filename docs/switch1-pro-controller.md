@@ -1,10 +1,55 @@
-# Switch 1 Pro Controller support (foundation)
+# Original Nintendo Switch Pro Controller
 
-The original Switch Pro Controller is a separate protocol from the Switch 2 Pro Controller 2.
+JetKVM exposes this mode as a USB HID FunctionFS function with Nintendo’s
+identity `VID 057e`, `PID 2009`. It uses the 203-byte Pro Controller report
+descriptor and 64-byte reports:
 
-- USB identity: VID 0x057e, PID 0x2009.
-- Host output reports: 0x80 initialization, 0x01 subcommand/rumble, 0x10 rumble-only.
-- Device input reports: 0x81 initialization reply, 0x21 subcommand reply, 0x30 standard input.
-- Standard 0x30 input report: 64 bytes including report ID; 12-bit packed sticks and three IMU frames.
+- host output `0x80`: USB initialization;
+- host output `0x01`: subcommand plus eight-byte rumble payload;
+- host output `0x10`: rumble-only;
+- device input `0x81`: initialization reply;
+- device input `0x21`: subcommand reply;
+- device input `0x30`: input state.
 
-The new internal/switchpro package contains an isolated input-report encoder/decoder, an initialization-state foundation, input keepalive timeout, and unit tests. It is not yet a complete emulator: the full 203-byte HID report descriptor, complete SPI flash calibration/config image, complete subcommand responses, FunctionFS HID interrupt endpoints, and real Switch hardware validation are still required. JetKVM's existing OS-services FunctionFS function is a bulk vendor interface, not a gamepad HID interface, so it cannot be reused as-is.
+The protocol engine validates report IDs and lengths, provides a stable
+locally-administered MAC, deterministic neutral SPI calibration/configuration
+data, player-light and vibration state, packed 12-bit sticks, and a 225 ms
+input watchdog. Calibration values are neutral synthetic values, not readings
+from a physical controller.
+
+## USB transport
+
+The controller is a separate FunctionFS HID interface with interrupt IN and
+OUT endpoints. OS Services remains its own vendor/bulk FunctionFS interface;
+the gadget registry now supports both functions and keeps endpoint allocation
+per function. The controller function is only linked when the browser has
+enabled this mode. If endpoint allocation cannot fit the active JetKVM
+functions, the controller is left disabled and the existing services remain
+available.
+
+The gadget temporarily uses Nintendo’s manufacturer/product strings while the
+mode is active and restores the JetKVM identity when disabled. This causes a
+normal USB re-enumeration, so the console should be connected after enabling
+the mode.
+
+## Nintendo Switch setting
+
+On an original Nintendo Switch, enable **System Settings → Controllers and
+Sensors → Pro Controller Wired Communication** before using the emulation.
+This setting is required for the console to accept a wired Pro Controller.
+
+## Browser controls
+
+The controller panel supports Switch 1 and Switch 2 selection, QWERTY/QWERTZ
+layouts, WASD left-stick control, arrow-key right-stick control, pointer-lock
+mouse aiming, mouse button mappings, and explicit release on blur, pointer
+lock exit, target switch, close, and RPC teardown.
+
+## Verification status
+
+Protocol encoding, descriptor length/content checks, SPI/handshake responses,
+state watchdogs, and FunctionFS descriptor construction are host-testable.
+USB enumeration requires Linux FunctionFS and JetKVM endpoint hardware. No
+Nintendo Switch console or JetKVM board is present on a macOS development
+host, so console acceptance and hardware reconnect behavior remain to be
+verified on-device.
