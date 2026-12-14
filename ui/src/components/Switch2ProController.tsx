@@ -226,7 +226,7 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
         <button type="button" onClick={captureMouse} className="rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium hover:bg-indigo-500">
           {mouseCaptured ? "Mouse captured · click Esc to release" : "Capture mouse for right stick"}
         </button>
-        <span className="text-[10px] text-slate-400">Move mouse to aim · left/right/middle click: A/B/C</span>
+        <span className="text-[10px] text-slate-400">{target === "switch2" ? "Move mouse to aim · left/right/middle click: A/B/C" : "Move mouse to aim · left/right click: A/B"}</span>
       </div>
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-lg bg-white/5 p-2">
