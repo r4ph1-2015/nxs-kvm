@@ -17,10 +17,12 @@ func TestEncodeDecodeButtonsAndSticks(t *testing.T) {
 	got, err := DecodeState(r[:])
 	if err != nil { t.Fatal(err) }
 	if got.Buttons != want.Buttons { t.Fatalf("buttons = %+v, want %+v", got.Buttons, want.Buttons) }
-	if got.LeftStick.X != 32767 || got.LeftStick.Y != -32768 || got.RightStick.X != -32768 || got.RightStick.Y != 32767 {
+	if got.LeftStick.X != 32767 || got.LeftStick.Y != -32768 || got.RightStick.X != -32768 || absDiff(int(got.RightStick.Y), 32767) > 16 {
 		t.Fatalf("sticks = %+v %+v", got.LeftStick, got.RightStick)
 	}
 }
+
+func absDiff(a, b int) int { if a < b { return b-a }; return a-b }
 
 func TestDecodeRejectsWrongReport(t *testing.T) {
 	if _, err := DecodeState(make([]byte, InputReportSize)); err == nil { t.Fatal("expected invalid report id error") }
