@@ -84,7 +84,7 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
     onEnable(true);
     const handled = (code: string) => Boolean(baseKeyButtons[code] || axisKeys.has(code) ||
       code === "ArrowUp" || code === "ArrowDown" || code === "ArrowLeft" || code === "ArrowRight" ||
-      code === "KeyY" || code === "KeyZ");
+      code === (layout === "qwertz" ? "KeyZ" : "KeyY"));
     const down = (event: KeyboardEvent) => {
       if (!handled(event.code)) return;
       event.preventDefault();
