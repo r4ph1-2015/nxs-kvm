@@ -4,14 +4,21 @@ package switch2pro
 import "fmt"
 
 const (
-	VendorID        uint16 = 0x057e
-	ProductID       uint16 = 0x2069
-	ReportIDPro     uint8  = 0x09
-	ReportIDCommon  uint8  = 0x05
-	ReportIDOutput  uint8  = 0x02
-	InputReportSize        = 64
+	// VendorID is Nintendo's USB vendor ID used by the Switch 2 Pro Controller.
+	VendorID uint16 = 0x057e
+	// ProductID identifies the Switch 2 Pro Controller.
+	ProductID uint16 = 0x2069
+	// ReportIDPro selects the Pro Controller-specific input report.
+	ReportIDPro uint8 = 0x09
+	// ReportIDCommon selects the common controller input report.
+	ReportIDCommon uint8 = 0x05
+	// ReportIDOutput selects controller output reports.
+	ReportIDOutput uint8 = 0x02
+	// InputReportSize is the complete report size including its report ID.
+	InputReportSize = 64
 )
 
+// Buttons is the complete digital button state of a Pro Controller 2.
 type Buttons struct {
 	B, A, Y, X                bool
 	R, ZR, Plus, RightStick   bool
@@ -20,8 +27,10 @@ type Buttons struct {
 	Home, Capture, GR, GL, C  bool
 }
 
+// Stick contains normalized signed X and Y axes.
 type Stick struct{ X, Y int16 }
 
+// State is one complete snapshot of the Pro Controller 2 inputs.
 type State struct {
 	Buttons               Buttons
 	LeftStick, RightStick Stick
