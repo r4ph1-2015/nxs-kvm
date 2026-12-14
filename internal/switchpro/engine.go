@@ -1,6 +1,6 @@
 package switchpro
 
-import ("errors";"sync";"time")
+import ("crypto/rand";"errors";"sync";"time")
 
 var ErrDisabled=errors.New("Switch Pro Controller mode is disabled")
 
@@ -14,7 +14,7 @@ type Engine struct {
  lastUpdate time.Time
  mac [6]byte
 }
-func NewEngine()*Engine { return &Engine{mac:[6]byte{0x02,0,0,0,0,1}} }
+func NewEngine()*Engine { e:=&Engine{}; _,_=rand.Read(e.mac[:]); e.mac[0]=(e.mac[0]|0x02)&0xfe; return e }
 func(e *Engine)SetEnabled(v bool){e.mu.Lock();defer e.mu.Unlock();e.enabled=v;e.ready=false;e.state=State{};e.lastUpdate=time.Now()}
 func(e *Engine)Enabled()bool{e.mu.RLock();defer e.mu.RUnlock();return e.enabled}
 func(e *Engine)Ready()bool{e.mu.RLock();defer e.mu.RUnlock();return e.enabled&&e.ready}
@@ -46,8 +46,10 @@ func(e *Engine)HandleOutput(data []byte)([64]byte,bool){
  case OutputSubcommand:
   if len(data)<=11{return out,false};e.packetCounter++;out[0]=InputSubcommandReply;out[1]=e.packetCounter;out[2]=0x80;out[3]=data[11]
   switch data[11]{
-  case 0x02:copy(out[4:17],[]byte{0x03,0x48,0x03,0x02,0x01,0,0,0,0,0x03,0x02,0,0})
-  case 0x03:if len(data)>12&&data[12]==0x30{e.ready=true}
+  case 0x02:
+   info:=[]byte{0x03,0x48,0x03,0x02,e.mac[5],e.mac[4],e.mac[3],e.mac[2],e.mac[1],e.mac[0],0x03,0x02,0,0}
+   copy(out[4:18],info)
+  case 0x03: // input report mode is recorded by the transport; USB HID readiness follows command 0x80/0x04.
   case 0x10: // SPI calibration/config response still needs a complete flash image.
   case 0x04,0x30,0x40,0x48: // Acknowledged; real elapsed-time/IMU/rumble support remains pending.
   }
