@@ -9,12 +9,14 @@ import (
 	"github.com/jetkvm/kvm/internal/hidrpc"
 	"github.com/jetkvm/kvm/internal/usbgadget"
 	"github.com/jetkvm/kvm/internal/switch2pro"
+	"github.com/jetkvm/kvm/internal/switchpro"
 	"github.com/rs/zerolog"
 )
 
 var hidWheelReport = rpcWheelReport
 
 var switch2ProEngine = switch2pro.NewEngine()
+var switch1ProEngine = switchpro.NewEngine()
 
 func handleHidRPCMessage(message hidrpc.Message, session *Session, admission uint64) {
 	var rpcErr error
@@ -89,6 +91,18 @@ func handleHidRPCInput(message hidrpc.Message, session *Session) error {
 		}
 		recordHumanInput()
 		return switch2ProEngine.Update(state)
+
+	case hidrpc.TypeSwitch1ProEnable:
+		enabled, err := message.Switch1ProEnabled()
+		if err != nil { return err }
+		switch1ProEngine.SetEnabled(enabled)
+		recordHumanInput()
+		return nil
+	case hidrpc.TypeSwitch1ProState:
+		state, err := message.Switch1ProState()
+		if err != nil { return err }
+		recordHumanInput()
+		return switch1ProEngine.Update(state)
 	case hidrpc.TypePointerReport:
 		pointerReport, err := message.PointerReport()
 		if err != nil {
