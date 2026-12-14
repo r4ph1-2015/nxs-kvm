@@ -53,7 +53,7 @@ func packStick(dst []byte, stick Stick) {
 
 func signedAxisTo12(v int16) uint16 {
 	// Map the full signed range to [0,4095], keeping zero at the exact center.
-	return uint16((int64(v)+32768)*4095/65535)
+	if v < 0 { return uint16(2048 + int64(v)*2048/32768) }; return uint16(2048 + int64(v)*2047/32767)
 }
 
 // DecodeState validates and decodes the button/stick fields of a Pro report.
@@ -76,4 +76,4 @@ func unpackStick(src []byte) Stick {
 	return Stick{X: uint16ToSigned(x), Y: uint16ToSigned(0x0fff-y)}
 }
 
-func uint16ToSigned(v uint16) int16 { return int16(int32(v)*65535/4095 - 32768) }
+func uint16ToSigned(v uint16) int16 { if v >= 2048 { return int16(int32(v-2048)*32767/2047) }; return int16(-int32(2048-v)*32768/2048) }
