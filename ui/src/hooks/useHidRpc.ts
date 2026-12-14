@@ -19,6 +19,7 @@ import {
   WheelReportMessage,
   Switch2ProState,
   Switch2ProStateMessage,
+  Switch2ProEnableMessage,
   unmarshalHidRpcMessage,
 } from "./hidRpc";
 
@@ -278,6 +279,11 @@ export function useHidRpc(onHidRpcMessage?: (payload: RpcMessage) => void) {
     [sendMessage, lastAbsButtons],
   );
 
+  const setSwitch2ProEnabled = useCallback(
+    (enabled: boolean) => sendMessage(new Switch2ProEnableMessage(enabled)),
+    [sendMessage],
+  );
+
   const reportSwitch2ProState = useCallback(
     (state: Switch2ProState) => sendMessage(new Switch2ProStateMessage(state), { useUnreliableChannel: true, requireOrdered: false }),
     [sendMessage],
@@ -354,6 +360,7 @@ export function useHidRpc(onHidRpcMessage?: (payload: RpcMessage) => void) {
     reportRelMouseEvent,
     reportWheelEvent,
     reportSwitch2ProState,
+    setSwitch2ProEnabled,
     reportKeyboardMacroEvent,
     reportTypeText,
     cancelOngoingKeyboardMacro,
