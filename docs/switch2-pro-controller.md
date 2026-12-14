@@ -4,9 +4,11 @@ Status: in progress. The HID report encoder/descriptor, input-state engine, HID 
 
 ## Scope
 
-The first controller target is the Nintendo Switch 2 Pro Controller only:
+The controller panel now offers two targets: the original Nintendo Switch Pro Controller (Switch 1) and the Nintendo Switch 2 Pro Controller 2. They have separate protocol engines and RPC message types. The Switch 1 protocol foundation is not yet a complete emulator.
 
-- USB identity: VID `057e`, PID `2069`.
+- Switch 2 Pro Controller 2 USB identity: VID `057e`, PID `2069`.
+- Original Switch Pro Controller USB identity: VID `057e`, PID `2009`.
+- No Joy-Con or Joy-Con 2 support, pairing, split-controller, or mouse mode.
 - No Joy-Con 2 identities, pairing, split-controller, or mouse mode.
 - Preserve the existing JetKVM keyboard, mouse, storage, audio, and OS Services functions.
 - Provide a browser controller mode with selectable QWERTY/QWERTZ keyboard profiles, live button highlights, analog stick controls, mouse aiming, and an explicit enable/disable switch.
@@ -52,11 +54,22 @@ The web UI must show the live state and allow analog stick movement with pointer
 
 ## Implemented groundwork
 
-- `internal/switch2pro` defines the Pro Controller VID/PID, report IDs, 97-byte HID report descriptor, 64-byte 0x09 input report encoder/decoder, button bitmap, and packed 12-bit sticks.
+- `internal/switch2pro` defines the Switch 2 Pro Controller 2 VID/PID, report IDs, descriptor, 64-byte input report encoder/decoder, button bitmap, and packed 12-bit sticks.
+- `internal/switchpro` adds the original Switch Pro Controller USB identity, 49-byte 0x30 report encoder/decoder, 12-bit stick packing, initial 0x81 identity packet, a partial 0x80/0x01 handshake responder, and stale-input neutralization.
+- HID RPC message types `0x0D` (Switch 1 state) and `0x0E` (Switch 1 enable/disable) carry the same browser control state to the original-controller engine.
+- The controller panel lets the user choose Switch 1 Pro Controller or Switch 2 Pro Controller 2 while retaining the same keyboard layout and mouse controls.
 - The engine coalesces complete state snapshots and neutralizes stale held inputs after 225 ms.
 - HID RPC message types `0x0B` (state) and `0x0C` (enable/disable) carry browser state to the backend.
 - The device page has a Pro Controller mode panel with QWERTY/QWERTZ profile selection, live button display, WASD left-stick movement, arrow-key or pointer-locked mouse right-stick movement, mouse-button A/B/C mappings, and pointer/touch button controls.
-- The panel explicitly warns that USB transport and the console handshake are still pending.
+- The panel explicitly warns that USB transport and complete console handshakes are still pending.
+- Switch 1 additionally requires the console setting **Pro Controller Wired Communication** to be enabled.
+
+## Switch 1-specific remaining work
+
+- Add the full 203-byte Switch Pro HID report descriptor and a FunctionFS HID interface with interrupt IN/OUT endpoints.
+- Implement the full SPI flash calibration/config image and exact replies for all initialization/subcommands.
+- Stream 0x30 reports only after the Switch 1 handshake completes; implement IMU frames, player LEDs, and rumble output handling.
+- Validate USB enumeration and the wired-communication setting on a physical Switch 1.
 
 ## Protocol and lifecycle requirements
 
@@ -76,6 +89,7 @@ The web UI must show the live state and allow analog stick movement with pointer
 4. UI tests for keydown/keyup, repeated keys, focus loss, browser blur, pointer/touch stick release, and disconnect cleanup.
 5. Hardware acceptance on a Switch 2: enumerate as Pro Controller 2, complete initialization, appear in controller settings, pass all button/stick checks, and validate rumble/LED output.
 6. Regression test that existing KVM keyboard/mouse and OS Services continue to work when controller mode is disabled and enabled.
+7. Hardware acceptance on a Switch 1 with Pro Controller Wired Communication enabled.
 
 ## Reverse-engineering references
 
