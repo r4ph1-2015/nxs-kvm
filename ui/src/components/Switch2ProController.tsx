@@ -154,7 +154,7 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
     document.addEventListener("mouseup", mouseUp, true);
     document.addEventListener("contextmenu", contextMenu);
     document.addEventListener("pointerlockchange", pointerLockChange);
-    const keepAlive = window.setInterval(() => onState(latestState.current), 50);
+    const keepAlive = window.setInterval(() => onState(target, latestState.current), 50);
     return () => {
       window.clearInterval(keepAlive);
       if (mouseReset.current !== undefined) window.clearTimeout(mouseReset.current);
