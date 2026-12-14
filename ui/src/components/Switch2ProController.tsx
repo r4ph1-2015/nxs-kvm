@@ -132,7 +132,17 @@ export default function Switch2ProController({ onEnable, onState, onClose }: Pro
       if (mouseReset.current !== undefined) window.clearTimeout(mouseReset.current);
       publish();
     };
-    const pointerLockChange = () => setMouseCaptured(document.pointerLockElement === document.documentElement);
+    const pointerLockChange = () => {
+      const captured = document.pointerLockElement === document.documentElement;
+      setMouseCaptured(captured);
+      if (!captured) {
+        pressed.current.delete("button:A");
+        pressed.current.delete("button:B");
+        pressed.current.delete("button:C");
+        mouseVector.current = { x: 0, y: 0 };
+        publish();
+      }
+    };
 
     window.addEventListener("keydown", down, true);
     window.addEventListener("keyup", up, true);
