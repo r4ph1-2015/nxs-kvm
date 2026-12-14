@@ -30,8 +30,8 @@ type State struct { Buttons Buttons; LeftStick, RightStick Stick }
 
 func axis12(v int16) uint16 {
  n:=int32(v)
- if n<0 { return uint16(2048+n*2048/32768) }
- return uint16(2048+n*2047/32767)
+ if n<0 { return uint16(2047+n*2047/32768) }
+ return uint16(2047+n*2048/32767)
 }
 func packStick(dst []byte,s Stick) {
  x,y:=axis12(s.X),axis12(s.Y)
