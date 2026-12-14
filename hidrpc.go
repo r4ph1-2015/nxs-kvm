@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/jetkvm/kvm/internal/hidrpc"
-	"github.com/jetkvm/kvm/internal/usbgadget"
 	"github.com/jetkvm/kvm/internal/switch2pro"
 	"github.com/jetkvm/kvm/internal/switchpro"
+	"github.com/jetkvm/kvm/internal/usbgadget"
 	"github.com/rs/zerolog"
 )
 
@@ -94,13 +94,17 @@ func handleHidRPCInput(message hidrpc.Message, session *Session) error {
 
 	case hidrpc.TypeSwitch1ProEnable:
 		enabled, err := message.Switch1ProEnabled()
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		switch1ProEngine.SetEnabled(enabled)
 		recordHumanInput()
 		return nil
 	case hidrpc.TypeSwitch1ProState:
 		state, err := message.Switch1ProState()
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		recordHumanInput()
 		return switch1ProEngine.Update(state)
 	case hidrpc.TypePointerReport:
