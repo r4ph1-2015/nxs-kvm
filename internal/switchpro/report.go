@@ -50,7 +50,7 @@ func packStick(dst []byte, stick Stick) {
 	dst[2] = byte(y >> 4)
 }
 
-// EncodeInputReport returns the 49-byte report 0x30, including its report ID.
+// EncodeInputReport returns the 64-byte report 0x30, including its report ID.
 // IMU bytes are zero until a sensor source is implemented.
 func EncodeInputReport(state State, counter byte) [InputReportSize]byte {
 	var report [InputReportSize]byte
